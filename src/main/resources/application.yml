@@ -1,0 +1,42 @@
+spring:
+  application:
+    name: AuthenticationService
+
+  # Configuración R2DBC para Neon PostgreSQL
+  r2dbc:
+    url: ${DATABASE_URL:r2dbc:postgresql://ep-plain-sound-ad14svv9-pooler.c-2.us-east-1.aws.neon.tech:5432/ms-authenticationService?sslmode=require&channel_binding=require}
+    username: ${DB_USERNAME:neondb_owner}
+    password: ${DB_PASSWORD:npg_HFo2ij7rgRbN}
+    pool:
+      initial-size: 5
+      max-size: 20
+      max-idle-time: 30m
+      validation-query: SELECT 1
+
+  # Configuración de inicialización de base de datos
+  sql:
+    init:
+      mode: never # Las tablas ya existen en Neon
+
+# Configuración del servidor
+server:
+  port: ${PORT:5002}
+
+# Configuración de Actuator
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+
+# Configuración de logging
+logging:
+  level:
+    "[io.r2dbc.postgresql.QUERY]": DEBUG # Para ver las queries SQL en desarrollo
+    "[io.r2dbc.postgresql.PARAM]": DEBUG # Para ver los parámetros de las queries
+    "[org.springframework.r2dbc]": DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
