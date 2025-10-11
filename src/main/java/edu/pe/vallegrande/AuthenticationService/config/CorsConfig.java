@@ -10,6 +10,7 @@ import java.util.Arrays;
 
 /**
  * Configuración de CORS para Spring WebFlux
+ * Permite comunicación segura entre frontend y backend
  */
 @Configuration
 public class CorsConfig {
@@ -20,8 +21,9 @@ public class CorsConfig {
 
                 // Permitir orígenes específicos (frontend en diferentes puertos)
                 corsConfiguration.setAllowedOrigins(Arrays.asList(
-                                "http://localhost:5173"
-
+                                "http://localhost:5173",
+                                "http://localhost:3000",
+                                "http://localhost:4200"
                 ));
 
                 // Permitir credenciales (necesario para enviar cookies/auth headers)

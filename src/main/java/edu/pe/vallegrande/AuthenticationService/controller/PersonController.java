@@ -36,7 +36,7 @@ public class PersonController {
             @ApiResponse(responseCode = "409", description = "Ya existe una persona con ese documento o email")
     })
     @PostMapping
-    public Mono<ResponseEntity<PersonResponseDto>> createPerson(@RequestBody PersonRequestDto personRequestDto) {
+    public Mono<ResponseEntity<PersonResponseDto>> createPerson(@jakarta.validation.Valid @RequestBody PersonRequestDto personRequestDto) {
         log.info("Solicitud para crear persona: {} {}", personRequestDto.getFirstName(), personRequestDto.getLastName());
         return personService.createPerson(personRequestDto)
                 .map(person -> ResponseEntity.status(HttpStatus.CREATED).body(person));
@@ -44,9 +44,20 @@ public class PersonController {
     
     @Operation(summary = "Obtener todas las personas")
     @GetMapping
-    public Flux<PersonResponseDto> getAllPersons() {
-        log.info("Solicitud para obtener todas las personas");
-        return personService.getAllPersons();
+    public Flux<PersonResponseDto> getAllPersons(
+            @Parameter(description = "Número de página (opcional)") @RequestParam(required = false) Integer page,
+            @Parameter(description = "Tamaño de página (opcional)") @RequestParam(required = false) Integer size) {
+        log.info("Solicitud para obtener todas las personas - page: {}, size: {}", page, size);
+        
+        // Si no se especifica paginación, devolver todos
+        if (page == null || size == null) {
+            return personService.getAllPersons();
+        }
+        
+        // Con paginación (implementación básica)
+        return personService.getAllPersons()
+                .skip((long) page * size)
+                .take(size);
     }
     
     @Operation(summary = "Obtener todas las personas activas")
@@ -131,7 +142,7 @@ public class PersonController {
     @PutMapping("/{id}")
     public Mono<ResponseEntity<PersonResponseDto>> updatePerson(
             @Parameter(description = "ID de la persona") @PathVariable UUID id,
-            @RequestBody PersonRequestDto personRequestDto) {
+            @jakarta.validation.Valid @RequestBody PersonRequestDto personRequestDto) {
         log.info("Solicitud para actualizar persona con ID: {}", id);
         return personService.updatePerson(id, personRequestDto)
                 .map(person -> ResponseEntity.ok(person));

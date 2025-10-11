@@ -61,6 +61,8 @@ public class SecurityConfig {
                         .hasAnyRole("SUPER_ADMIN", "ADMIN", "USER_MANAGER")
                         .pathMatchers(HttpMethod.PUT, "/api/v1/persons/**")
                         .hasAnyRole("SUPER_ADMIN", "ADMIN", "USER_MANAGER")
+                        .pathMatchers(HttpMethod.PATCH, "/api/v1/persons/**")
+                        .hasAnyRole("SUPER_ADMIN", "ADMIN", "USER_MANAGER")
                         .pathMatchers(HttpMethod.DELETE, "/api/v1/persons/**").hasAnyRole("SUPER_ADMIN", "ADMIN")
 
                         // Endpoints de Roles - Solo SUPER_ADMIN

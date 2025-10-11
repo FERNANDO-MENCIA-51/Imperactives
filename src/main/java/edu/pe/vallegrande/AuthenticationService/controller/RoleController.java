@@ -36,7 +36,7 @@ public class RoleController {
             @ApiResponse(responseCode = "409", description = "Ya existe un rol con ese nombre")
     })
     @PostMapping
-    public Mono<ResponseEntity<RoleResponseDto>> createRole(@RequestBody RoleRequestDto roleRequestDto) {
+    public Mono<ResponseEntity<RoleResponseDto>> createRole(@jakarta.validation.Valid @RequestBody RoleRequestDto roleRequestDto) {
         log.info("Solicitud para crear rol: {}", roleRequestDto.getName());
         return roleService.createRole(roleRequestDto)
                 .map(role -> ResponseEntity.status(HttpStatus.CREATED).body(role));
@@ -89,7 +89,7 @@ public class RoleController {
     @PutMapping("/{id}")
     public Mono<ResponseEntity<RoleResponseDto>> updateRole(
             @Parameter(description = "ID del rol") @PathVariable UUID id, 
-            @RequestBody RoleRequestDto roleRequestDto) {
+            @jakarta.validation.Valid @RequestBody RoleRequestDto roleRequestDto) {
         log.info("Solicitud para actualizar rol con ID: {}", id);
         return roleService.updateRole(id, roleRequestDto)
                 .map(role -> ResponseEntity.ok(role));

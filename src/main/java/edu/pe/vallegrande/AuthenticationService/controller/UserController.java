@@ -36,7 +36,7 @@ public class UserController {
             @ApiResponse(responseCode = "409", description = "Ya existe un usuario con ese username")
     })
     @PostMapping
-    public Mono<ResponseEntity<UserResponseDto>> createUser(@RequestBody UserRequestDto userRequestDto) {
+    public Mono<ResponseEntity<UserResponseDto>> createUser(@jakarta.validation.Valid @RequestBody UserRequestDto userRequestDto) {
         log.info("Solicitud para crear usuario: {}", userRequestDto.getUsername());
         return userService.createUser(userRequestDto)
                 .map(user -> ResponseEntity.status(HttpStatus.CREATED).body(user));
@@ -44,9 +44,20 @@ public class UserController {
     
     @Operation(summary = "Obtener todos los usuarios")
     @GetMapping
-    public Flux<UserResponseDto> getAllUsers() {
-        log.info("Solicitud para obtener todos los usuarios");
-        return userService.getAllUsers();
+    public Flux<UserResponseDto> getAllUsers(
+            @Parameter(description = "Número de página (opcional)") @RequestParam(required = false) Integer page,
+            @Parameter(description = "Tamaño de página (opcional)") @RequestParam(required = false) Integer size) {
+        log.info("Solicitud para obtener todos los usuarios - page: {}, size: {}", page, size);
+        
+        // Si no se especifica paginación, devolver todos
+        if (page == null || size == null) {
+            return userService.getAllUsers();
+        }
+        
+        // Con paginación (implementación básica)
+        return userService.getAllUsers()
+                .skip((long) page * size)
+                .take(size);
     }
     
     @Operation(summary = "Obtener usuarios activos")
@@ -120,7 +131,7 @@ public class UserController {
     @PutMapping("/{id}")
     public Mono<ResponseEntity<UserResponseDto>> updateUser(
             @Parameter(description = "ID del usuario") @PathVariable UUID id,
-            @RequestBody UserRequestDto userRequestDto) {
+            @jakarta.validation.Valid @RequestBody UserRequestDto userRequestDto) {
         log.info("Solicitud para actualizar usuario con ID: {}", id);
         return userService.updateUser(id, userRequestDto)
                 .map(user -> ResponseEntity.ok(user));

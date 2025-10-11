@@ -21,13 +21,24 @@ spring:
 # Configuración del servidor
 server:
   port: ${PORT:5002}
+  error:
+    include-message: always
+    include-binding-errors: always
+    include-stacktrace: on_param
+    include-exception: false
+
+# Configuración JWT
+jwt:
+  secret: ${JWT_SECRET:your-secret-key-here-min-256-bits-change-in-production}
+  expiration: ${JWT_EXPIRATION:3600000} # 1 hora en milisegundos
+  refresh-expiration: ${JWT_REFRESH_EXPIRATION:86400000} # 24 horas
 
 # Configuración de Actuator
 management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,metrics
   endpoint:
     health:
       show-details: always
@@ -35,8 +46,15 @@ management:
 # Configuración de logging
 logging:
   level:
-    "[io.r2dbc.postgresql.QUERY]": DEBUG # Para ver las queries SQL en desarrollo
-    "[io.r2dbc.postgresql.PARAM]": DEBUG # Para ver los parámetros de las queries
-    "[org.springframework.r2dbc]": DEBUG
+    root: INFO
+    "[edu.pe.vallegrande.AuthenticationService]": DEBUG
+    "[io.r2dbc.postgresql.QUERY]": INFO
+    "[io.r2dbc.postgresql.PARAM]": INFO
+    "[org.springframework.r2dbc]": INFO
+    "[org.springframework.security]": INFO
   pattern:
-    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+  file:
+    name: logs/authentication-service.log
+    max-size: 10MB
+    max-history: 30
