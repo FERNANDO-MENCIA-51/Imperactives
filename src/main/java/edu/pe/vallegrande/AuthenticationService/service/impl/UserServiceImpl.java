@@ -47,7 +47,6 @@ public class UserServiceImpl implements UserService {
                     String preferencesAsString = convertMapToString(userRequestDto.getPreferences());
 
                     User user = User.builder()
-                            .id(UUID.randomUUID())
                             .username(userRequestDto.getUsername())
                             .passwordHash(hashPassword(userRequestDto.getPassword()))
                             .personId(userRequestDto.getPersonId())

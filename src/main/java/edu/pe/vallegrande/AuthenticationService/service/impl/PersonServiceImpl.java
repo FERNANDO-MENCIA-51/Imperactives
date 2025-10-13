@@ -257,7 +257,6 @@ public class PersonServiceImpl implements PersonService {
      */
     private Mono<Person> createPersonEntity(PersonRequestDto dto) {
         return Mono.just(Person.builder()
-                .id(UUID.randomUUID())
                 .documentTypeId(dto.getDocumentTypeId())
                 .documentNumber(dto.getDocumentNumber())
                 .firstName(dto.getFirstName())

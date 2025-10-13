@@ -24,6 +24,7 @@ import java.util.UUID;
 public class Person {
     
     @Id
+    @Column("id")
     private UUID id;
     
     @Column("document_type_id")

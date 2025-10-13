@@ -10,7 +10,7 @@ CREATE TABLE users (
     last_login      TIMESTAMP,
     login_attempts  INTEGER DEFAULT 0,
     blocked_until   TIMESTAMP,
-    preferences     JSONB DEFAULT '{}'::jsonb,
+    preferences     TEXT DEFAULT '{}',
     created_by      UUID,
     created_at      TIMESTAMP DEFAULT NOW(),
     updated_by      UUID,

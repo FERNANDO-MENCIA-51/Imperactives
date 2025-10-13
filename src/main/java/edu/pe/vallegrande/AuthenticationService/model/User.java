@@ -23,6 +23,7 @@ import java.util.UUID;
 public class User {
 
     @Id
+    @Column("id")
     private UUID id;
 
     @Column("username")
