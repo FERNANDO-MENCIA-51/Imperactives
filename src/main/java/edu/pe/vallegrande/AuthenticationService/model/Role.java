@@ -23,6 +23,7 @@ import java.util.UUID;
 public class Role {
 
     @Id
+    @Column("id")
     private UUID id;
 
     @Column("name")

@@ -15,4 +15,5 @@ public interface PermissionService {
     Mono<Boolean> existsPermission(String module, String action, String resource);
     Mono<Permission> updatePermission(UUID id, Permission permission);
     Mono<Void> deletePermission(UUID id);
+    Mono<Permission> restorePermission(UUID id);
 }

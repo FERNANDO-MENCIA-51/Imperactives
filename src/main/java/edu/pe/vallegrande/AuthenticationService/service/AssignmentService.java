@@ -48,9 +48,14 @@ public interface AssignmentService {
     Mono<RolePermissionAssignmentDto> assignPermissionToRole(UUID roleId, UUID permissionId);
     
     /**
-     * Quitar permiso de rol
+     * Quitar permiso de rol (borrado lógico)
      */
     Mono<Void> removePermissionFromRole(UUID roleId, UUID permissionId);
+    
+    /**
+     * Restaurar permiso de rol
+     */
+    Mono<RolePermissionAssignmentDto> restorePermissionToRole(UUID roleId, UUID permissionId);
     
     /**
      * Obtener roles que tienen un permiso específico

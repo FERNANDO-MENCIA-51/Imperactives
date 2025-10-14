@@ -130,6 +130,7 @@ public class AssignmentServiceImpl implements AssignmentService {
                             .roleId(roleId)
                             .permissionId(permissionId)
                             .createdAt(LocalDateTime.now())
+                            .status(true)
                             .build();
 
                     return rolePermissionRepository.save(rolePermission);
@@ -142,14 +143,28 @@ public class AssignmentServiceImpl implements AssignmentService {
     public Mono<Void> removePermissionFromRole(UUID roleId, UUID permissionId) {
         log.info("Quitando permiso {} del rol {}", permissionId, roleId);
 
-        return rolePermissionRepository.existsByRoleIdAndPermissionId(roleId, permissionId)
-                .flatMap(exists -> {
-                    if (!exists) {
-                        return Mono.error(new ResourceNotFoundException("Asignación no encontrada"));
-                    }
-                    return rolePermissionRepository.deleteByRoleIdAndPermissionId(roleId, permissionId);
+        return rolePermissionRepository.findByRoleIdAndPermissionId(roleId, permissionId)
+                .switchIfEmpty(Mono.error(new ResourceNotFoundException("Asignación no encontrada")))
+                .flatMap(rolePermission -> {
+                    rolePermission.setStatus(false);
+                    return rolePermissionRepository.save(rolePermission);
                 })
+                .then()
                 .doOnSuccess(unused -> log.info("Permiso removido exitosamente: {} -> {}", roleId, permissionId));
+    }
+
+    @Override
+    public Mono<RolePermissionAssignmentDto> restorePermissionToRole(UUID roleId, UUID permissionId) {
+        log.info("Restaurando permiso {} al rol {}", permissionId, roleId);
+
+        return rolePermissionRepository.findByRoleIdAndPermissionId(roleId, permissionId)
+                .switchIfEmpty(Mono.error(new ResourceNotFoundException("Asignación no encontrada")))
+                .flatMap(rolePermission -> {
+                    rolePermission.setStatus(true);
+                    return rolePermissionRepository.save(rolePermission);
+                })
+                .map(this::mapRolePermissionToDto)
+                .doOnSuccess(assignment -> log.info("Permiso restaurado exitosamente: {} -> {}", roleId, permissionId));
     }
 
     @Override
@@ -225,6 +240,7 @@ public class AssignmentServiceImpl implements AssignmentService {
                 .resource("Resource") // Temporal
                 .description("Description") // Temporal
                 .createdAt(rolePermission.getCreatedAt())
+                .status(rolePermission.getStatus())
                 .build();
     }
 

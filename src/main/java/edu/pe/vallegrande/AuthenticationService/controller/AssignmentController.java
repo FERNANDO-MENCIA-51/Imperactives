@@ -104,7 +104,7 @@ public class AssignmentController {
                 .map(assignment -> ResponseEntity.status(HttpStatus.CREATED).body(assignment));
     }
     
-    @Operation(summary = "Quitar permiso de rol")
+    @Operation(summary = "Quitar permiso de rol (borrado lógico)")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "204", description = "Permiso removido exitosamente"),
             @ApiResponse(responseCode = "404", description = "Asignación no encontrada")
@@ -116,6 +116,20 @@ public class AssignmentController {
         log.info("Solicitud para quitar permiso {} del rol {}", permissionId, roleId);
         return assignmentService.removePermissionFromRole(roleId, permissionId)
                 .then(Mono.just(ResponseEntity.noContent().<Void>build()));
+    }
+    
+    @Operation(summary = "Restaurar permiso de rol")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Permiso restaurado exitosamente"),
+            @ApiResponse(responseCode = "404", description = "Asignación no encontrada")
+    })
+    @PatchMapping("/roles/{roleId}/permissions/{permissionId}/restore")
+    public Mono<ResponseEntity<RolePermissionAssignmentDto>> restorePermissionToRole(
+            @Parameter(description = "ID del rol") @PathVariable UUID roleId,
+            @Parameter(description = "ID del permiso") @PathVariable UUID permissionId) {
+        log.info("Solicitud para restaurar permiso {} al rol {}", permissionId, roleId);
+        return assignmentService.restorePermissionToRole(roleId, permissionId)
+                .map(assignment -> ResponseEntity.ok(assignment));
     }
     
     @Operation(summary = "Obtener roles que tienen un permiso específico")

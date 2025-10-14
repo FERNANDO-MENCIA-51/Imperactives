@@ -16,7 +16,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 public class RolePermissionAssignmentDto {
-    
+
     private UUID roleId;
     private String roleName;
     private UUID permissionId;
@@ -25,4 +25,5 @@ public class RolePermissionAssignmentDto {
     private String resource;
     private String description;
     private LocalDateTime createdAt;
+    private Boolean status;
 }

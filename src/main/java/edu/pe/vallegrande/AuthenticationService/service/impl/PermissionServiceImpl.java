@@ -21,8 +21,8 @@ public class PermissionServiceImpl implements PermissionService {
 
     @Override
     public Mono<Permission> createPermission(Permission permission) {
-        permission.setId(UUID.randomUUID());
         permission.setCreatedAt(LocalDateTime.now());
+        permission.setStatus(true);
 
         // Check if permission with same module, action, and resource already exists
         return permissionRepository.existsByModuleAndActionAndResource(
@@ -81,7 +81,20 @@ public class PermissionServiceImpl implements PermissionService {
     public Mono<Void> deletePermission(UUID id) {
         return permissionRepository.findById(id)
                 .switchIfEmpty(Mono.error(new ResourceNotFoundException("Permission not found with id: " + id)))
-                .flatMap(permission -> permissionRepository.delete(permission))
+                .flatMap(permission -> {
+                    permission.setStatus(false);
+                    return permissionRepository.save(permission);
+                })
                 .then();
+    }
+
+    @Override
+    public Mono<Permission> restorePermission(UUID id) {
+        return permissionRepository.findById(id)
+                .switchIfEmpty(Mono.error(new ResourceNotFoundException("Permission not found with id: " + id)))
+                .flatMap(permission -> {
+                    permission.setStatus(true);
+                    return permissionRepository.save(permission);
+                });
     }
 }

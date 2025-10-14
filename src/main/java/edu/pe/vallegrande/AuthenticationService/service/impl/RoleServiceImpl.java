@@ -37,7 +37,6 @@ public class RoleServiceImpl implements RoleService {
                     }
                     
                     Role role = Role.builder()
-                            .id(UUID.randomUUID())
                             .name(roleRequestDto.getName())
                             .description(roleRequestDto.getDescription())
                             .isSystem(roleRequestDto.getIsSystem() != null ? roleRequestDto.getIsSystem() : false)

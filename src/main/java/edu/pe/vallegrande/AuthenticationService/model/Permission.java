@@ -41,4 +41,7 @@ public class Permission {
     
     @Column("created_at")
     private LocalDateTime createdAt;
+    
+    @Column("status")
+    private Boolean status;
 }

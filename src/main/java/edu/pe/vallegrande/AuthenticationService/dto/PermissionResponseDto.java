@@ -21,4 +21,5 @@ public class PermissionResponseDto {
     private String description;
     private LocalDateTime createdAt;
     private UUID createdBy;
+    private Boolean status;
 }

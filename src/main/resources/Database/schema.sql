@@ -77,6 +77,7 @@ CREATE TABLE permissions (
     resource        VARCHAR(100),
     description     TEXT,
     created_at      TIMESTAMP DEFAULT NOW(),
+    status          BOOLEAN DEFAULT TRUE,
     CONSTRAINT uk_permission UNIQUE (module, action, resource)
 );
 
@@ -84,6 +85,7 @@ CREATE TABLE roles_permissions (
     role_id         UUID NOT NULL,
     permission_id   UUID NOT NULL,
     created_at      TIMESTAMP DEFAULT NOW(),
+    status          BOOLEAN DEFAULT TRUE,
     PRIMARY KEY (role_id, permission_id),
     FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE CASCADE,
     FOREIGN KEY (permission_id) REFERENCES permissions(id) ON DELETE CASCADE
