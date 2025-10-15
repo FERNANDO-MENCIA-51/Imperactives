@@ -53,21 +53,6 @@ public interface PersonService {
     Flux<PersonResponseDto> searchPersonsByName(String name);
     
     /**
-     * Obtener personas por tipo de documento
-     */
-    Flux<PersonResponseDto> getPersonsByDocumentType(Integer documentTypeId);
-    
-    /**
-     * Obtener personas por género
-     */
-    Flux<PersonResponseDto> getPersonsByGender(String gender);
-    
-    /**
-     * Obtener personas por año de nacimiento
-     */
-    Flux<PersonResponseDto> getPersonsByBirthYear(Integer year);
-    
-    /**
      * Actualizar una persona
      */
     Mono<PersonResponseDto> updatePerson(UUID id, PersonRequestDto personRequestDto);
@@ -91,14 +76,4 @@ public interface PersonService {
      * Verificar si existe una persona por email
      */
     Mono<Boolean> existsByEmail(String email);
-    
-    /**
-     * Obtener estadísticas de personas por género
-     */
-    Mono<Long> countByGender(String gender);
-    
-    /**
-     * Obtener edad promedio
-     */
-    Mono<Double> getAverageAge();
 }

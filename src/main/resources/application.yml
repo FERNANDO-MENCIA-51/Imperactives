@@ -4,16 +4,18 @@ spring:
 
   # Configuración R2DBC para Neon PostgreSQL
   r2dbc:
-    url: ${DATABASE_URL:r2dbc:postgresql://ep-plain-sound-ad14svv9-pooler.c-2.us-east-1.aws.neon.tech:5432/ms-authenticationService?sslmode=require&preparedStatementCacheQueries=0}
+    url: ${DATABASE_URL:r2dbc:postgresql://ep-plain-sound-ad14svv9-pooler.c-2.us-east-1.aws.neon.tech:5432/ms-authenticationService?sslmode=require&preparedStatementCacheQueries=0&connectTimeout=10}
     username: ${DB_USERNAME:neondb_owner}
     password: ${DB_PASSWORD:npg_HFo2ij7rgRbN}
     pool:
-      initial-size: 2
-      max-size: 10
-      max-idle-time: 10m
-      max-acquire-time: 30s
-      max-life-time: 30m
+      initial-size: 1
+      max-size: 5
+      max-idle-time: 5m
+      max-acquire-time: 10s
+      max-life-time: 10m
+      max-create-connection-time: 10s
       validation-query: SELECT 1
+      validation-depth: REMOTE
 
   # Configuración de inicialización de base de datos
   sql:

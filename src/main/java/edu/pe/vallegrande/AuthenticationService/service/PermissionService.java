@@ -10,9 +10,7 @@ public interface PermissionService {
     Mono<Permission> createPermission(Permission permission);
     Mono<Permission> getPermissionById(UUID id);
     Mono<Permission> getPermissionByDetails(String module, String action, String resource);
-    Flux<Permission> getAllPermissions();
-    Flux<Permission> getPermissionsByModule(String module);
-    Mono<Boolean> existsPermission(String module, String action, String resource);
+    Flux<Permission> getAllPermissions(String module, Boolean status);
     Mono<Permission> updatePermission(UUID id, Permission permission);
     Mono<Void> deletePermission(UUID id);
     Mono<Permission> restorePermission(UUID id);

@@ -140,27 +140,6 @@ public class PersonServiceImpl implements PersonService {
     }
 
     @Override
-    public Flux<PersonResponseDto> getPersonsByDocumentType(Integer documentTypeId) {
-        log.info("Obteniendo personas por tipo de documento: {}", documentTypeId);
-        return personRepository.findByDocumentTypeId(documentTypeId)
-                .map(this::mapToResponseDto);
-    }
-
-    @Override
-    public Flux<PersonResponseDto> getPersonsByGender(String gender) {
-        log.info("Obteniendo personas por género: {}", gender);
-        return personRepository.findByGender(gender)
-                .map(this::mapToResponseDto);
-    }
-
-    @Override
-    public Flux<PersonResponseDto> getPersonsByBirthYear(Integer year) {
-        log.info("Obteniendo personas por año de nacimiento: {}", year);
-        return personRepository.findByBirthYear(year)
-                .map(this::mapToResponseDto);
-    }
-
-    @Override
     public Mono<PersonResponseDto> updatePerson(UUID id, PersonRequestDto personRequestDto) {
         log.info("Actualizando persona con ID: {}", id);
 
@@ -289,16 +268,6 @@ public class PersonServiceImpl implements PersonService {
     @Override
     public Mono<Boolean> existsByEmail(String email) {
         return personRepository.existsByPersonalEmail(email);
-    }
-
-    @Override
-    public Mono<Long> countByGender(String gender) {
-        return personRepository.countByGender(gender);
-    }
-
-    @Override
-    public Mono<Double> getAverageAge() {
-        return personRepository.getAverageAge();
     }
 
     /**

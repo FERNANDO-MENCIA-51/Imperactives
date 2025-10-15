@@ -30,11 +30,6 @@ public interface AssignmentService {
      */
     Mono<Void> removeRoleFromUser(UUID userId, UUID roleId);
     
-    /**
-     * Obtener usuarios con un rol específico
-     */
-    Flux<UserRoleAssignmentDto> getUsersWithRole(UUID roleId);
-    
     // === GESTIÓN ROL-PERMISO ===
     
     /**
@@ -57,25 +52,10 @@ public interface AssignmentService {
      */
     Mono<RolePermissionAssignmentDto> restorePermissionToRole(UUID roleId, UUID permissionId);
     
-    /**
-     * Obtener roles que tienen un permiso específico
-     */
-    Flux<RolePermissionAssignmentDto> getRolesWithPermission(UUID permissionId);
-    
     // === CONSULTAS AVANZADAS ===
     
     /**
      * Obtener todos los permisos efectivos de un usuario
      */
     Flux<RolePermissionAssignmentDto> getUserEffectivePermissions(UUID userId);
-    
-    /**
-     * Verificar si un usuario tiene un permiso específico
-     */
-    Mono<Boolean> userHasPermission(UUID userId, String module, String action, String resource);
-    
-    /**
-     * Verificar si un usuario tiene un rol específico
-     */
-    Mono<Boolean> userHasRole(UUID userId, UUID roleId);
 }

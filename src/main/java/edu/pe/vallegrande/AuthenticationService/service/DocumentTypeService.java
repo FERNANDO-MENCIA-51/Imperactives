@@ -15,17 +15,7 @@ public interface DocumentTypeService {
     Flux<DocumentTypeResponseDto> getAllDocumentTypes();
     
     /**
-     * Obtener tipos de documento activos
-     */
-    Flux<DocumentTypeResponseDto> getActiveDocumentTypes();
-    
-    /**
      * Obtener tipo de documento por ID
      */
     Mono<DocumentTypeResponseDto> getDocumentTypeById(Integer id);
-    
-    /**
-     * Obtener tipo de documento por código
-     */
-    Mono<DocumentTypeResponseDto> getDocumentTypeByCode(String code);
 }

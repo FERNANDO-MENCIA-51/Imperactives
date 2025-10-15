@@ -29,7 +29,8 @@ public class PermissionServiceImpl implements PermissionService {
                 permission.getModule(), permission.getAction(), permission.getResource())
                 .flatMap(exists -> {
                     if (exists) {
-                        return Mono.error(new DuplicateResourceException("Permission already exists with these details"));
+                        return Mono
+                                .error(new DuplicateResourceException("Permission already exists with these details"));
                     }
                     return permissionRepository.save(permission);
                 });
@@ -50,18 +51,24 @@ public class PermissionServiceImpl implements PermissionService {
     }
 
     @Override
-    public Flux<Permission> getAllPermissions() {
-        return permissionRepository.findAll();
-    }
+    public Flux<Permission> getAllPermissions(String module, Boolean status) {
+        // Si no hay filtros, devolver todos
+        if (module == null && status == null) {
+            return permissionRepository.findAll();
+        }
 
-    @Override
-    public Flux<Permission> getPermissionsByModule(String module) {
-        return permissionRepository.findByModule(module);
-    }
+        // Si solo hay filtro de módulo
+        if (module != null && status == null) {
+            return permissionRepository.findByModule(module);
+        }
 
-    @Override
-    public Mono<Boolean> existsPermission(String module, String action, String resource) {
-        return permissionRepository.existsByModuleAndActionAndResource(module, action, resource);
+        // Si solo hay filtro de status
+        if (module == null && status != null) {
+            return permissionRepository.findByStatus(status);
+        }
+
+        // Si hay ambos filtros
+        return permissionRepository.findByModuleAndStatus(module, status);
     }
 
     @Override

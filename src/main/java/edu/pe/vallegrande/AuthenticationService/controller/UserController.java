@@ -42,43 +42,27 @@ public class UserController {
                 .map(user -> ResponseEntity.status(HttpStatus.CREATED).body(user));
     }
     
-    @Operation(summary = "Obtener todos los usuarios")
+    @Operation(summary = "Obtener todos los usuarios con filtros opcionales", 
+               description = "Permite filtrar por status (ACTIVE/INACTIVE/SUSPENDED), área, posición o manager")
     @GetMapping
     public Flux<UserResponseDto> getAllUsers(
+            @Parameter(description = "Filtrar por status (ACTIVE, INACTIVE, SUSPENDED)") @RequestParam(required = false) String status,
+            @Parameter(description = "Filtrar por área") @RequestParam(required = false) UUID areaId,
+            @Parameter(description = "Filtrar por posición") @RequestParam(required = false) UUID positionId,
+            @Parameter(description = "Filtrar por manager") @RequestParam(required = false) UUID managerId,
             @Parameter(description = "Número de página (opcional)") @RequestParam(required = false) Integer page,
             @Parameter(description = "Tamaño de página (opcional)") @RequestParam(required = false) Integer size) {
-        log.info("Solicitud para obtener todos los usuarios - page: {}, size: {}", page, size);
+        log.info("Solicitud para obtener usuarios - status: {}, area: {}, position: {}, manager: {}", 
+                status, areaId, positionId, managerId);
         
-        // Si no se especifica paginación, devolver todos
-        if (page == null || size == null) {
-            return userService.getAllUsers();
+        Flux<UserResponseDto> users = userService.getAllUsers(status, areaId, positionId, managerId);
+        
+        // Aplicar paginación si se especifica
+        if (page != null && size != null) {
+            users = users.skip((long) page * size).take(size);
         }
         
-        // Con paginación (implementación básica)
-        return userService.getAllUsers()
-                .skip((long) page * size)
-                .take(size);
-    }
-    
-    @Operation(summary = "Obtener usuarios activos")
-    @GetMapping("/active")
-    public Flux<UserResponseDto> getActiveUsers() {
-        log.info("Solicitud para obtener usuarios activos");
-        return userService.getActiveUsers();
-    }
-    
-    @Operation(summary = "Obtener usuarios inactivos")
-    @GetMapping("/inactive")
-    public Flux<UserResponseDto> getInactiveUsers() {
-        log.info("Solicitud para obtener usuarios inactivos");
-        return userService.getInactiveUsers();
-    }
-    
-    @Operation(summary = "Obtener usuarios suspendidos")
-    @GetMapping("/suspended")
-    public Flux<UserResponseDto> getSuspendedUsers() {
-        log.info("Solicitud para obtener usuarios suspendidos");
-        return userService.getSuspendedUsers();
+        return users;
     }
     
     @Operation(summary = "Obtener usuario por ID")
@@ -103,30 +87,6 @@ public class UserController {
                 .map(user -> ResponseEntity.ok(user));
     }
     
-    @Operation(summary = "Obtener usuarios por área")
-    @GetMapping("/area/{areaId}")
-    public Flux<UserResponseDto> getUsersByArea(
-            @Parameter(description = "ID del área") @PathVariable UUID areaId) {
-        log.info("Solicitud para obtener usuarios por área: {}", areaId);
-        return userService.getUsersByArea(areaId);
-    }
-    
-    @Operation(summary = "Obtener usuarios por posición")
-    @GetMapping("/position/{positionId}")
-    public Flux<UserResponseDto> getUsersByPosition(
-            @Parameter(description = "ID de la posición") @PathVariable UUID positionId) {
-        log.info("Solicitud para obtener usuarios por posición: {}", positionId);
-        return userService.getUsersByPosition(positionId);
-    }
-    
-    @Operation(summary = "Obtener usuarios por manager")
-    @GetMapping("/manager/{managerId}")
-    public Flux<UserResponseDto> getUsersByManager(
-            @Parameter(description = "ID del manager") @PathVariable UUID managerId) {
-        log.info("Solicitud para obtener usuarios por manager: {}", managerId);
-        return userService.getUsersByManager(managerId);
-    }
-    
     @Operation(summary = "Actualizar un usuario")
     @PutMapping("/{id}")
     public Mono<ResponseEntity<UserResponseDto>> updateUser(
@@ -134,17 +94,6 @@ public class UserController {
             @jakarta.validation.Valid @RequestBody UserRequestDto userRequestDto) {
         log.info("Solicitud para actualizar usuario con ID: {}", id);
         return userService.updateUser(id, userRequestDto)
-                .map(user -> ResponseEntity.ok(user));
-    }
-    
-    @Operation(summary = "Cambiar status de usuario")
-    @PatchMapping("/{id}/status/{status}")
-    public Mono<ResponseEntity<UserResponseDto>> changeUserStatus(
-            @Parameter(description = "ID del usuario") @PathVariable UUID id,
-            @Parameter(description = "Nuevo status") @PathVariable String status,
-            @Parameter(description = "ID del usuario que hace el cambio") @RequestParam UUID updatedBy) {
-        log.info("Solicitud para cambiar status del usuario {} a: {}", id, status);
-        return userService.changeUserStatus(id, status, updatedBy)
                 .map(user -> ResponseEntity.ok(user));
     }
     

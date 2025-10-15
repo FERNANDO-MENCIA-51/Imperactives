@@ -71,14 +71,6 @@ public class AssignmentController {
                 .then(Mono.just(ResponseEntity.noContent().<Void>build()));
     }
     
-    @Operation(summary = "Obtener usuarios con un rol específico")
-    @GetMapping("/roles/{roleId}/users")
-    public Flux<UserRoleAssignmentDto> getUsersWithRole(
-            @Parameter(description = "ID del rol") @PathVariable UUID roleId) {
-        log.info("Solicitud para obtener usuarios con el rol: {}", roleId);
-        return assignmentService.getUsersWithRole(roleId);
-    }
-    
     // === GESTIÓN ROL-PERMISO ===
     
     @Operation(summary = "Obtener permisos asignados a un rol")
@@ -132,14 +124,6 @@ public class AssignmentController {
                 .map(assignment -> ResponseEntity.ok(assignment));
     }
     
-    @Operation(summary = "Obtener roles que tienen un permiso específico")
-    @GetMapping("/permissions/{permissionId}/roles")
-    public Flux<RolePermissionAssignmentDto> getRolesWithPermission(
-            @Parameter(description = "ID del permiso") @PathVariable UUID permissionId) {
-        log.info("Solicitud para obtener roles con el permiso: {}", permissionId);
-        return assignmentService.getRolesWithPermission(permissionId);
-    }
-    
     // === CONSULTAS AVANZADAS ===
     
     @Operation(summary = "Obtener todos los permisos efectivos de un usuario")
@@ -148,27 +132,5 @@ public class AssignmentController {
             @Parameter(description = "ID del usuario") @PathVariable UUID userId) {
         log.info("Solicitud para obtener permisos efectivos del usuario: {}", userId);
         return assignmentService.getUserEffectivePermissions(userId);
-    }
-    
-    @Operation(summary = "Verificar si un usuario tiene un permiso específico")
-    @GetMapping("/users/{userId}/has-permission")
-    public Mono<ResponseEntity<Boolean>> userHasPermission(
-            @Parameter(description = "ID del usuario") @PathVariable UUID userId,
-            @Parameter(description = "Módulo del permiso") @RequestParam String module,
-            @Parameter(description = "Acción del permiso") @RequestParam String action,
-            @Parameter(description = "Recurso del permiso") @RequestParam(required = false) String resource) {
-        log.info("Verificando si usuario {} tiene permiso: {}:{}:{}", userId, module, action, resource);
-        return assignmentService.userHasPermission(userId, module, action, resource)
-                .map(hasPermission -> ResponseEntity.ok(hasPermission));
-    }
-    
-    @Operation(summary = "Verificar si un usuario tiene un rol específico")
-    @GetMapping("/users/{userId}/has-role/{roleId}")
-    public Mono<ResponseEntity<Boolean>> userHasRole(
-            @Parameter(description = "ID del usuario") @PathVariable UUID userId,
-            @Parameter(description = "ID del rol") @PathVariable UUID roleId) {
-        log.info("Verificando si usuario {} tiene rol: {}", userId, roleId);
-        return assignmentService.userHasRole(userId, roleId)
-                .map(hasRole -> ResponseEntity.ok(hasRole));
     }
 }

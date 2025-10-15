@@ -102,19 +102,23 @@ public class PermissionController {
         }
 
         /**
-         * Obtener todos los permisos del sistema
+         * Obtener todos los permisos del sistema con filtros opcionales
          * 
-         * @return Lista completa de permisos disponibles
+         * @param module Filtro opcional por módulo
+         * @param status Filtro opcional por estado (true/false)
+         * @return Lista de permisos filtrados
          */
-        @Operation(summary = "Listar todos los permisos", description = "Obtiene la lista completa de permisos disponibles en el sistema")
+        @Operation(summary = "Listar todos los permisos", description = "Obtiene la lista de permisos con filtros opcionales por módulo y estado")
         @ApiResponses(value = {
                         @ApiResponse(responseCode = "200", description = "Lista de permisos obtenida exitosamente")
         })
         @GetMapping
-        public Flux<PermissionResponseDto> getAllPermissions() {
-                log.info("Consultando todos los permisos del sistema");
+        public Flux<PermissionResponseDto> getAllPermissions(
+                        @Parameter(description = "Filtrar por módulo") @RequestParam(required = false) String module,
+                        @Parameter(description = "Filtrar por estado (true/false)") @RequestParam(required = false) Boolean status) {
+                log.info("Consultando permisos con filtros - module: {}, status: {}", module, status);
 
-                return permissionService.getAllPermissions()
+                return permissionService.getAllPermissions(module, status)
                                 .map(this::mapToResponseDto)
                                 .doOnComplete(() -> log.info("Consulta de permisos completada"))
                                 .doOnError(error -> log.error("Error al consultar permisos: {}", error.getMessage()));
@@ -238,58 +242,6 @@ public class PermissionController {
                                         return ResponseEntity.ok(responseDto);
                                 })
                                 .doOnError(error -> log.error("Error al buscar permiso {}:{}:{}: {}",
-                                                module, action, resource, error.getMessage()));
-        }
-
-        /**
-         * Obtener permisos por módulo
-         * 
-         * @param module Nombre del módulo
-         * @return Lista de permisos del módulo especificado
-         */
-        @Operation(summary = "Obtener permisos por módulo", description = "Recupera todos los permisos asociados a un módulo específico")
-        @ApiResponses(value = {
-                        @ApiResponse(responseCode = "200", description = "Permisos del módulo obtenidos exitosamente")
-        })
-        @GetMapping("/module/{module}")
-        public Flux<PermissionResponseDto> getPermissionsByModule(
-                        @Parameter(description = "Nombre del módulo", required = true) @PathVariable String module) {
-
-                log.info("Consultando permisos del módulo: {}", module);
-
-                return permissionService.getPermissionsByModule(module)
-                                .map(this::mapToResponseDto)
-                                .doOnComplete(() -> log.info("Consulta de permisos del módulo {} completada", module))
-                                .doOnError(error -> log.error("Error al consultar permisos del módulo {}: {}",
-                                                module, error.getMessage()));
-        }
-
-        /**
-         * Verificar si existe un permiso
-         * 
-         * @param module   Módulo del permiso
-         * @param action   Acción del permiso
-         * @param resource Recurso del permiso (opcional)
-         * @return true si el permiso existe, false en caso contrario
-         */
-        @Operation(summary = "Verificar existencia de permiso", description = "Verifica si existe un permiso con los detalles especificados")
-        @ApiResponses(value = {
-                        @ApiResponse(responseCode = "200", description = "Verificación completada")
-        })
-        @GetMapping("/exists")
-        public Mono<ResponseEntity<Boolean>> existsPermission(
-                        @Parameter(description = "Módulo del permiso", required = true) @RequestParam String module,
-                        @Parameter(description = "Acción del permiso", required = true) @RequestParam String action,
-                        @Parameter(description = "Recurso del permiso") @RequestParam(required = false) String resource) {
-
-                log.info("Verificando existencia de permiso: {}:{}:{}", module, action, resource);
-
-                return permissionService.existsPermission(module, action, resource)
-                                .map(exists -> {
-                                        log.info("Permiso {}:{}:{} existe: {}", module, action, resource, exists);
-                                        return ResponseEntity.ok(exists);
-                                })
-                                .doOnError(error -> log.error("Error al verificar permiso {}:{}:{}: {}",
                                                 module, action, resource, error.getMessage()));
         }
 

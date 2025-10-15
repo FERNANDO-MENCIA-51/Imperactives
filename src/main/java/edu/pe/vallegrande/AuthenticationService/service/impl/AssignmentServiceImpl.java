@@ -92,16 +92,6 @@ public class AssignmentServiceImpl implements AssignmentService {
                 .doOnSuccess(unused -> log.info("Rol removido exitosamente: {} -> {}", userId, roleId));
     }
 
-    @Override
-    public Flux<UserRoleAssignmentDto> getUsersWithRole(UUID roleId) {
-        log.info("Obteniendo usuarios con el rol: {}", roleId);
-
-        return roleRepository.findById(roleId)
-                .switchIfEmpty(Mono.error(new ResourceNotFoundException("Rol no encontrado con ID: " + roleId)))
-                .flatMapMany(role -> userRoleRepository.findByRoleId(roleId)
-                        .flatMap(this::mapUserRoleToDto));
-    }
-
     // === GESTIÓN ROL-PERMISO ===
 
     @Override
@@ -167,14 +157,6 @@ public class AssignmentServiceImpl implements AssignmentService {
                 .doOnSuccess(assignment -> log.info("Permiso restaurado exitosamente: {} -> {}", roleId, permissionId));
     }
 
-    @Override
-    public Flux<RolePermissionAssignmentDto> getRolesWithPermission(UUID permissionId) {
-        log.info("Obteniendo roles con el permiso: {}", permissionId);
-
-        return rolePermissionRepository.findByPermissionId(permissionId)
-                .map(this::mapRolePermissionToDto);
-    }
-
     // === CONSULTAS AVANZADAS ===
 
     @Override
@@ -183,23 +165,6 @@ public class AssignmentServiceImpl implements AssignmentService {
 
         return permissionRepository.findUserPermissions(userId)
                 .map(this::mapPermissionToDto);
-    }
-
-    @Override
-    public Mono<Boolean> userHasPermission(UUID userId, String module, String action, String resource) {
-        log.info("Verificando si usuario {} tiene permiso: {}:{}:{}", userId, module, action, resource);
-
-        return permissionRepository.findUserPermissions(userId)
-                .any(permission -> module.equals(permission.getModule()) &&
-                        action.equals(permission.getAction()) &&
-                        (resource == null || resource.equals(permission.getResource())));
-    }
-
-    @Override
-    public Mono<Boolean> userHasRole(UUID userId, UUID roleId) {
-        log.info("Verificando si usuario {} tiene rol: {}", userId, roleId);
-
-        return userRoleRepository.existsByUserIdAndRoleId(userId, roleId);
     }
 
     // === MÉTODOS AUXILIARES ===

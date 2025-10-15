@@ -53,27 +53,22 @@ public class RoleServiceImpl implements RoleService {
     }
     
     @Override
-    public Flux<RoleResponseDto> getAllRoles() {
-        log.info("Obteniendo todos los roles");
-        return roleRepository.findAll()
-                .map(this::mapToResponseDto)
-                .doOnComplete(() -> log.info("Roles obtenidos exitosamente"));
-    }
-    
-    @Override
-    public Flux<RoleResponseDto> getActiveRoles() {
-        log.info("Obteniendo roles activos");
-        return roleRepository.findByActiveTrue()
-                .map(this::mapToResponseDto)
-                .doOnComplete(() -> log.info("Roles activos obtenidos exitosamente"));
-    }
-    
-    @Override
-    public Flux<RoleResponseDto> getInactiveRoles() {
-        log.info("Obteniendo roles inactivos");
-        return roleRepository.findByActiveFalse()
-                .map(this::mapToResponseDto)
-                .doOnComplete(() -> log.info("Roles inactivos obtenidos exitosamente"));
+    public Flux<RoleResponseDto> getAllRoles(Boolean active) {
+        log.info("Obteniendo roles con filtro active: {}", active);
+        
+        if (active == null) {
+            return roleRepository.findAll()
+                    .map(this::mapToResponseDto)
+                    .doOnComplete(() -> log.info("Todos los roles obtenidos exitosamente"));
+        } else if (active) {
+            return roleRepository.findByActiveTrue()
+                    .map(this::mapToResponseDto)
+                    .doOnComplete(() -> log.info("Roles activos obtenidos exitosamente"));
+        } else {
+            return roleRepository.findByActiveFalse()
+                    .map(this::mapToResponseDto)
+                    .doOnComplete(() -> log.info("Roles inactivos obtenidos exitosamente"));
+        }
     }
     
     @Override
@@ -164,11 +159,6 @@ public class RoleServiceImpl implements RoleService {
                 .map(this::mapToResponseDto)
                 .doOnSuccess(role -> log.info("Rol restaurado exitosamente: {}", role.getName()))
                 .doOnError(error -> log.error("Error al restaurar rol: {}", error.getMessage()));
-    }
-    
-    @Override
-    public Mono<Boolean> existsByName(String name) {
-        return roleRepository.existsByName(name);
     }
     
     /**

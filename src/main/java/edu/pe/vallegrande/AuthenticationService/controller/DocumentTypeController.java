@@ -40,19 +40,6 @@ public class DocumentTypeController {
     }
     
     /**
-     * Obtener tipos de documento activos
-     */
-    @Operation(summary = "Obtener tipos de documento activos", description = "Recupera solo los tipos de documento que están activos")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Lista de tipos de documento activos obtenida exitosamente")
-    })
-    @GetMapping("/active")
-    public Flux<DocumentTypeResponseDto> getActiveDocumentTypes() {
-        log.info("Solicitud para obtener tipos de documento activos");
-        return documentTypeService.getActiveDocumentTypes();
-    }
-    
-    /**
      * Obtener tipo de documento por ID
      */
     @Operation(summary = "Obtener tipo de documento por ID", description = "Recupera un tipo de documento específico por su ID")
@@ -65,22 +52,6 @@ public class DocumentTypeController {
             @Parameter(description = "ID del tipo de documento", required = true) @PathVariable Integer id) {
         log.info("Solicitud para obtener tipo de documento con ID: {}", id);
         return documentTypeService.getDocumentTypeById(id)
-                .map(ResponseEntity::ok);
-    }
-    
-    /**
-     * Obtener tipo de documento por código
-     */
-    @Operation(summary = "Obtener tipo de documento por código", description = "Recupera un tipo de documento específico por su código")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Tipo de documento encontrado"),
-            @ApiResponse(responseCode = "404", description = "Tipo de documento no encontrado")
-    })
-    @GetMapping("/code/{code}")
-    public Mono<ResponseEntity<DocumentTypeResponseDto>> getDocumentTypeByCode(
-            @Parameter(description = "Código del tipo de documento", required = true) @PathVariable String code) {
-        log.info("Solicitud para obtener tipo de documento con código: {}", code);
-        return documentTypeService.getDocumentTypeByCode(code)
                 .map(ResponseEntity::ok);
     }
 }

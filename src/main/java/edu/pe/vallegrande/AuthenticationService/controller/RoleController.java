@@ -42,25 +42,13 @@ public class RoleController {
                 .map(role -> ResponseEntity.status(HttpStatus.CREATED).body(role));
     }
     
-    @Operation(summary = "Obtener todos los roles")
+    @Operation(summary = "Obtener todos los roles", description = "Obtiene todos los roles. Opcionalmente puede filtrar por estado activo usando el parámetro 'active'")
     @GetMapping
-    public Flux<RoleResponseDto> getAllRoles() {
-        log.info("Solicitud para obtener todos los roles");
-        return roleService.getAllRoles();
-    }
-    
-    @Operation(summary = "Obtener roles activos")
-    @GetMapping("/active")
-    public Flux<RoleResponseDto> getActiveRoles() {
-        log.info("Solicitud para obtener roles activos");
-        return roleService.getActiveRoles();
-    }
-    
-    @Operation(summary = "Obtener roles inactivos")
-    @GetMapping("/inactive")
-    public Flux<RoleResponseDto> getInactiveRoles() {
-        log.info("Solicitud para obtener roles inactivos");
-        return roleService.getInactiveRoles();
+    public Flux<RoleResponseDto> getAllRoles(
+            @Parameter(description = "Filtrar por estado activo (true/false). Si no se especifica, devuelve todos") 
+            @RequestParam(required = false) Boolean active) {
+        log.info("Solicitud para obtener roles con filtro active: {}", active);
+        return roleService.getAllRoles(active);
     }
     
     @Operation(summary = "Obtener rol por ID")
@@ -111,14 +99,5 @@ public class RoleController {
         log.info("Solicitud para restaurar rol con ID: {}", id);
         return roleService.restoreRole(id)
                 .map(role -> ResponseEntity.ok(role));
-    }
-    
-    @Operation(summary = "Verificar si existe un rol por nombre")
-    @GetMapping("/exists/{name}")
-    public Mono<ResponseEntity<Boolean>> existsByName(
-            @Parameter(description = "Nombre del rol") @PathVariable String name) {
-        log.info("Verificando existencia de rol con nombre: {}", name);
-        return roleService.existsByName(name)
-                .map(exists -> ResponseEntity.ok(exists));
     }
 }

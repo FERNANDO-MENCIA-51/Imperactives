@@ -18,24 +18,9 @@ public interface UserService {
     Mono<UserResponseDto> createUser(UserRequestDto userRequestDto);
     
     /**
-     * Obtener todos los usuarios
+     * Obtener todos los usuarios con filtros opcionales
      */
-    Flux<UserResponseDto> getAllUsers();
-    
-    /**
-     * Obtener usuarios activos
-     */
-    Flux<UserResponseDto> getActiveUsers();
-    
-    /**
-     * Obtener usuarios inactivos
-     */
-    Flux<UserResponseDto> getInactiveUsers();
-    
-    /**
-     * Obtener usuarios suspendidos
-     */
-    Flux<UserResponseDto> getSuspendedUsers();
+    Flux<UserResponseDto> getAllUsers(String status, UUID areaId, UUID positionId, UUID managerId);
     
     /**
      * Obtener usuario por ID
@@ -48,29 +33,9 @@ public interface UserService {
     Mono<UserResponseDto> getUserByUsername(String username);
     
     /**
-     * Obtener usuarios por área
-     */
-    Flux<UserResponseDto> getUsersByArea(UUID areaId);
-    
-    /**
-     * Obtener usuarios por posición
-     */
-    Flux<UserResponseDto> getUsersByPosition(UUID positionId);
-    
-    /**
-     * Obtener usuarios por manager
-     */
-    Flux<UserResponseDto> getUsersByManager(UUID managerId);
-    
-    /**
      * Actualizar un usuario
      */
     Mono<UserResponseDto> updateUser(UUID id, UserRequestDto userRequestDto);
-    
-    /**
-     * Cambiar status de usuario
-     */
-    Mono<UserResponseDto> changeUserStatus(UUID id, String status, UUID updatedBy);
     
     /**
      * Eliminar un usuario (cambio de status a INACTIVE)

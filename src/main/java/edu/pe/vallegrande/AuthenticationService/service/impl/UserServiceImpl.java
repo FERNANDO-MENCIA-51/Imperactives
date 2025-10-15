@@ -70,31 +70,27 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public Flux<UserResponseDto> getAllUsers() {
-        log.info("Obteniendo todos los usuarios");
-        return userRepository.findAll()
-                .map(this::mapToResponseDto);
-    }
+    public Flux<UserResponseDto> getAllUsers(String status, UUID areaId, UUID positionId, UUID managerId) {
+        log.info("Obteniendo usuarios con filtros - status: {}, area: {}, position: {}, manager: {}",
+                status, areaId, positionId, managerId);
 
-    @Override
-    public Flux<UserResponseDto> getActiveUsers() {
-        log.info("Obteniendo usuarios activos");
-        return userRepository.findActiveUsers()
-                .map(this::mapToResponseDto);
-    }
+        Flux<edu.pe.vallegrande.AuthenticationService.model.User> users = userRepository.findAll();
 
-    @Override
-    public Flux<UserResponseDto> getInactiveUsers() {
-        log.info("Obteniendo usuarios inactivos");
-        return userRepository.findInactiveUsers()
-                .map(this::mapToResponseDto);
-    }
+        // Aplicar filtros si están presentes
+        if (status != null && !status.isEmpty()) {
+            users = users.filter(user -> status.equalsIgnoreCase(user.getStatus()));
+        }
+        if (areaId != null) {
+            users = users.filter(user -> areaId.equals(user.getAreaId()));
+        }
+        if (positionId != null) {
+            users = users.filter(user -> positionId.equals(user.getPositionId()));
+        }
+        if (managerId != null) {
+            users = users.filter(user -> managerId.equals(user.getDirectManagerId()));
+        }
 
-    @Override
-    public Flux<UserResponseDto> getSuspendedUsers() {
-        log.info("Obteniendo usuarios suspendidos");
-        return userRepository.findSuspendedUsers()
-                .map(this::mapToResponseDto);
+        return users.map(this::mapToResponseDto);
     }
 
     @Override
@@ -111,27 +107,6 @@ public class UserServiceImpl implements UserService {
         return userRepository.findByUsername(username)
                 .switchIfEmpty(
                         Mono.error(new ResourceNotFoundException("Usuario no encontrado con username: " + username)))
-                .map(this::mapToResponseDto);
-    }
-
-    @Override
-    public Flux<UserResponseDto> getUsersByArea(UUID areaId) {
-        log.info("Obteniendo usuarios por área: {}", areaId);
-        return userRepository.findByAreaId(areaId)
-                .map(this::mapToResponseDto);
-    }
-
-    @Override
-    public Flux<UserResponseDto> getUsersByPosition(UUID positionId) {
-        log.info("Obteniendo usuarios por posición: {}", positionId);
-        return userRepository.findByPositionId(positionId)
-                .map(this::mapToResponseDto);
-    }
-
-    @Override
-    public Flux<UserResponseDto> getUsersByManager(UUID managerId) {
-        log.info("Obteniendo usuarios por manager: {}", managerId);
-        return userRepository.findByDirectManagerId(managerId)
                 .map(this::mapToResponseDto);
     }
 
@@ -158,9 +133,9 @@ public class UserServiceImpl implements UserService {
                 })
                 .flatMap(existingUser -> {
                     // Convertir Map a String para almacenar en la base de datos
-                    String preferencesAsString = userRequestDto.getPreferences() != null 
-                        ? convertMapToString(userRequestDto.getPreferences()) 
-                        : existingUser.getPreferences();
+                    String preferencesAsString = userRequestDto.getPreferences() != null
+                            ? convertMapToString(userRequestDto.getPreferences())
+                            : existingUser.getPreferences();
 
                     User updatedUser = User.builder()
                             .id(existingUser.getId())
@@ -190,14 +165,6 @@ public class UserServiceImpl implements UserService {
 
                     return userRepository.save(updatedUser);
                 })
-                .map(this::mapToResponseDto);
-    }
-
-    @Override
-    public Mono<UserResponseDto> changeUserStatus(UUID id, String status, UUID updatedBy) {
-        log.info("Cambiando status del usuario {} a: {}", id, status);
-        return userRepository.updateStatus(id, status, updatedBy)
-                .then(userRepository.findById(id))
                 .map(this::mapToResponseDto);
     }
 
@@ -288,7 +255,8 @@ public class UserServiceImpl implements UserService {
             return new HashMap<>();
         }
         try {
-            return objectMapper.readValue(str, new TypeReference<Map<String, Object>>() {});
+            return objectMapper.readValue(str, new TypeReference<Map<String, Object>>() {
+            });
         } catch (Exception e) {
             log.error("Error convirtiendo String a Map: {}", e.getMessage());
             return new HashMap<>();

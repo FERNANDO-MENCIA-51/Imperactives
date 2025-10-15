@@ -55,4 +55,16 @@ public interface PermissionRepository extends R2dbcRepository<Permission, UUID> 
         AND (resource = :resource OR (:resource IS NULL AND resource IS NULL))
         """)
     Mono<Boolean> existsByModuleAndActionAndResource(String module, String action, String resource);
+    
+    /**
+     * Obtiene permisos por estado
+     */
+    @Query("SELECT * FROM permissions WHERE status = :status")
+    Flux<Permission> findByStatus(Boolean status);
+    
+    /**
+     * Obtiene permisos por módulo y estado
+     */
+    @Query("SELECT * FROM permissions WHERE module = :module AND status = :status")
+    Flux<Permission> findByModuleAndStatus(String module, Boolean status);
 }
