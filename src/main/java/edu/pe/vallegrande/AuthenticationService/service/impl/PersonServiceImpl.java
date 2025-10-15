@@ -27,14 +27,37 @@ import java.util.UUID;
 public class PersonServiceImpl implements PersonService {
 
     private final PersonRepository personRepository;
+    private final edu.pe.vallegrande.AuthenticationService.repository.DocumentTypeRepository documentTypeRepository;
 
     @Override
     public Mono<PersonResponseDto> createPerson(PersonRequestDto personRequestDto) {
         log.info("Creando nueva persona: {} {}", personRequestDto.getFirstName(), personRequestDto.getLastName());
 
-        return personRepository.existsByDocumentTypeIdAndDocumentNumber(
-                personRequestDto.getDocumentTypeId(),
-                personRequestDto.getDocumentNumber())
+        // Validar longitud del documento según el tipo
+        return documentTypeRepository.findById(personRequestDto.getDocumentTypeId())
+                .switchIfEmpty(Mono.error(new ResourceNotFoundException(
+                        "Tipo de documento no encontrado con ID: " + personRequestDto.getDocumentTypeId())))
+                .flatMap(documentType -> {
+                    // Validar longitud del documento
+                    int documentLength = personRequestDto.getDocumentNumber().length();
+                    if (documentLength != documentType.getLength()) {
+                        return Mono.error(new IllegalArgumentException(
+                                String.format(
+                                        "El número de documento debe tener exactamente %d caracteres para el tipo %s. Se recibieron %d caracteres",
+                                        documentType.getLength(), documentType.getDescription(), documentLength)));
+                    }
+
+                    // Validar que el tipo de documento esté activo
+                    if (!documentType.getActive()) {
+                        return Mono.error(new IllegalArgumentException(
+                                "El tipo de documento " + documentType.getDescription() + " no está activo"));
+                    }
+
+                    return Mono.just(documentType);
+                })
+                .then(personRepository.existsByDocumentTypeIdAndDocumentNumber(
+                        personRequestDto.getDocumentTypeId(),
+                        personRequestDto.getDocumentNumber()))
                 .flatMap(exists -> {
                     if (exists) {
                         return Mono.error(new DuplicateResourceException(
@@ -143,6 +166,32 @@ public class PersonServiceImpl implements PersonService {
 
         return personRepository.findById(id)
                 .switchIfEmpty(Mono.error(new ResourceNotFoundException("Persona no encontrada con ID: " + id)))
+                .flatMap(existingPerson -> {
+                    // Validar longitud del documento según el tipo
+                    return documentTypeRepository.findById(personRequestDto.getDocumentTypeId())
+                            .switchIfEmpty(Mono.error(new ResourceNotFoundException(
+                                    "Tipo de documento no encontrado con ID: " + personRequestDto.getDocumentTypeId())))
+                            .flatMap(documentType -> {
+                                // Validar longitud del documento
+                                int documentLength = personRequestDto.getDocumentNumber().length();
+                                if (documentLength != documentType.getLength()) {
+                                    return Mono.error(new IllegalArgumentException(
+                                            String.format(
+                                                    "El número de documento debe tener exactamente %d caracteres para el tipo %s. Se recibieron %d caracteres",
+                                                    documentType.getLength(), documentType.getDescription(),
+                                                    documentLength)));
+                                }
+
+                                // Validar que el tipo de documento esté activo
+                                if (!documentType.getActive()) {
+                                    return Mono.error(new IllegalArgumentException(
+                                            "El tipo de documento " + documentType.getDescription()
+                                                    + " no está activo"));
+                                }
+
+                                return Mono.just(existingPerson);
+                            });
+                })
                 .flatMap(existingPerson -> {
                     // Verificar documento si cambió
                     if (!existingPerson.getDocumentTypeId().equals(personRequestDto.getDocumentTypeId()) ||

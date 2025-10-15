@@ -46,6 +46,9 @@ public class SecurityConfig {
                         .pathMatchers("/swagger-ui/**", "/webjars/**", "/v3/api-docs/**", "/api-docs/**").permitAll()
                         .pathMatchers("/actuator/health").permitAll()
 
+                        // Endpoints de Document Types - Público (lectura)
+                        .pathMatchers(HttpMethod.GET, "/api/v1/document-types/**").permitAll()
+
                         // Endpoints de Users - Requieren autenticación
                         .pathMatchers(HttpMethod.GET, "/api/v1/users/**")
                         .hasAnyRole("ADMIN", "USER_MANAGER", "VIEWER", "SUPER_ADMIN")

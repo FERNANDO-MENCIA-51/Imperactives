@@ -4,13 +4,15 @@ spring:
 
   # Configuración R2DBC para Neon PostgreSQL
   r2dbc:
-    url: ${DATABASE_URL:r2dbc:postgresql://ep-plain-sound-ad14svv9-pooler.c-2.us-east-1.aws.neon.tech:5432/ms-authenticationService?sslmode=require&channel_binding=require}
+    url: ${DATABASE_URL:r2dbc:postgresql://ep-plain-sound-ad14svv9-pooler.c-2.us-east-1.aws.neon.tech:5432/ms-authenticationService?sslmode=require&preparedStatementCacheQueries=0}
     username: ${DB_USERNAME:neondb_owner}
     password: ${DB_PASSWORD:npg_HFo2ij7rgRbN}
     pool:
-      initial-size: 5
-      max-size: 20
-      max-idle-time: 30m
+      initial-size: 2
+      max-size: 10
+      max-idle-time: 10m
+      max-acquire-time: 30s
+      max-life-time: 30m
       validation-query: SELECT 1
 
   # Configuración de inicialización de base de datos
@@ -48,9 +50,9 @@ logging:
   level:
     root: INFO
     "[edu.pe.vallegrande.AuthenticationService]": DEBUG
-    "[io.r2dbc.postgresql.QUERY]": INFO
-    "[io.r2dbc.postgresql.PARAM]": INFO
-    "[org.springframework.r2dbc]": INFO
+    "[io.r2dbc.postgresql]": DEBUG
+    "[io.r2dbc.pool]": DEBUG
+    "[org.springframework.r2dbc]": DEBUG
     "[org.springframework.security]": INFO
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
