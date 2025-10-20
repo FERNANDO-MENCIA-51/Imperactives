@@ -1,4 +1,4 @@
-package edu.pe.vallegrande.AuthenticationService.util;
+package edu.pe.vallegrande.AuthenticationService.dto.validation;
 
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -10,9 +10,9 @@ public class ValidationUtils {
 
     private static final Pattern EMAIL_PATTERN = Pattern.compile(
             "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
-    
+
     private static final Pattern USERNAME_PATTERN = Pattern.compile("^[a-zA-Z0-9._-]{3,50}$");
-    
+
     private static final Pattern PHONE_PATTERN = Pattern.compile("^[0-9+\\-\\s()]{7,20}$");
 
     /**
@@ -53,25 +53,30 @@ public class ValidationUtils {
 
     /**
      * Valida que una contraseña sea segura
-     * Mínimo 8 caracteres, al menos una mayúscula, una minúscula, un número y un carácter especial
+     * Mínimo 8 caracteres, al menos una mayúscula, una minúscula, un número y un
+     * carácter especial
      */
     public static boolean isStrongPassword(String password) {
         if (password == null || password.length() < 8) {
             return false;
         }
-        
+
         boolean hasUpper = false;
         boolean hasLower = false;
         boolean hasDigit = false;
         boolean hasSpecial = false;
-        
+
         for (char c : password.toCharArray()) {
-            if (Character.isUpperCase(c)) hasUpper = true;
-            else if (Character.isLowerCase(c)) hasLower = true;
-            else if (Character.isDigit(c)) hasDigit = true;
-            else if ("@$!%*?&".indexOf(c) >= 0) hasSpecial = true;
+            if (Character.isUpperCase(c))
+                hasUpper = true;
+            else if (Character.isLowerCase(c))
+                hasLower = true;
+            else if (Character.isDigit(c))
+                hasDigit = true;
+            else if ("@$!%*?&".indexOf(c) >= 0)
+                hasSpecial = true;
         }
-        
+
         return hasUpper && hasLower && hasDigit && hasSpecial;
     }
 

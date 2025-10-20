@@ -1,11 +1,12 @@
-package edu.pe.vallegrande.AuthenticationService.util;
+package edu.pe.vallegrande.AuthenticationService.security;
+
+import java.util.UUID;
 
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.ReactiveSecurityContextHolder;
 import org.springframework.security.core.context.SecurityContext;
-import reactor.core.publisher.Mono;
 
-import java.util.UUID;
+import reactor.core.publisher.Mono;
 
 /**
  * Utilidades para operaciones de seguridad
@@ -44,8 +45,7 @@ public class SecurityUtils {
                 .map(SecurityContext::getAuthentication)
                 .filter(Authentication::isAuthenticated)
                 .map(auth -> auth.getAuthorities().stream()
-                        .anyMatch(grantedAuthority -> 
-                            grantedAuthority.getAuthority().equals("ROLE_" + role)))
+                        .anyMatch(grantedAuthority -> grantedAuthority.getAuthority().equals("ROLE_" + role)))
                 .defaultIfEmpty(false);
     }
 

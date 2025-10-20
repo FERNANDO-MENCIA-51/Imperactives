@@ -1,6 +1,6 @@
 package edu.pe.vallegrande.AuthenticationService.dto;
 
-import edu.pe.vallegrande.AuthenticationService.util.MinimumAge;
+import edu.pe.vallegrande.AuthenticationService.dto.validation.MinimumAge;
 import jakarta.validation.constraints.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
