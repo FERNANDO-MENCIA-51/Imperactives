@@ -33,6 +33,9 @@ public class Person {
     @Column("document_number")
     private String documentNumber;
     
+    @Column("person_type")
+    private String personType; // N = Natural, J = Jurídica
+    
     @Column("first_name")
     private String firstName;
     
@@ -59,6 +62,9 @@ public class Person {
     
     @Column("address")
     private String address;
+    
+    @Column("municipal_code")
+    private UUID municipalCode;
     
     @Column("status")
     private Boolean status;

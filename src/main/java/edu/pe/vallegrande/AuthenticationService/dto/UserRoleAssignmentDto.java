@@ -28,4 +28,5 @@ public class UserRoleAssignmentDto {
     private LocalDateTime assignedAt;
     private LocalDate expirationDate;
     private Boolean active;
+    private UUID municipalCode;  // ✅ Código de municipalidad
 }

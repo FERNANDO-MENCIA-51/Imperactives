@@ -80,6 +80,9 @@ public class PermissionServiceImpl implements PermissionService {
                     existing.setAction(permission.getAction());
                     existing.setResource(permission.getResource());
                     existing.setDescription(permission.getDescription());
+                    if (permission.getMunicipalCode() != null) {
+                        existing.setMunicipalCode(permission.getMunicipalCode());
+                    }
                     return permissionRepository.save(existing);
                 });
     }

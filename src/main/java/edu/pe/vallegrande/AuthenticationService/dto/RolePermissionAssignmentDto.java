@@ -26,4 +26,5 @@ public class RolePermissionAssignmentDto {
     private String description;
     private LocalDateTime createdAt;
     private Boolean status;
+    private UUID municipalCode;  // ✅ Código de municipalidad
 }

@@ -24,4 +24,5 @@ public class RoleResponseDto {
     private Boolean active;
     private LocalDateTime createdAt;
     private UUID createdBy;
+    private UUID municipalCode;
 }

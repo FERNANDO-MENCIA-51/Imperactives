@@ -44,4 +44,7 @@ public class Permission {
     
     @Column("status")
     private Boolean status;
+
+    @Column("municipal_code")
+    private UUID municipalCode;
 }

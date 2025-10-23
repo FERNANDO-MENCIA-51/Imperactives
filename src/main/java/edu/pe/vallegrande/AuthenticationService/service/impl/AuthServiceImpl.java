@@ -119,9 +119,11 @@ public class AuthServiceImpl implements AuthService {
                                 List<String> roleNames = roles.stream()
                                         .map(role -> role.getName())
                                         .collect(Collectors.toList());
-                                
-                                String newAccessToken = jwtService.generateAccessToken(user.getId(), user.getUsername(), roleNames);
-                                String newRefreshToken = jwtService.generateRefreshToken(user.getId(), user.getUsername());
+
+                                String newAccessToken = jwtService.generateAccessToken(user.getId(), user.getUsername(),
+                                        user.getMunicipalCode(), roleNames);
+                                String newRefreshToken = jwtService.generateRefreshToken(user.getId(),
+                                        user.getUsername(), user.getMunicipalCode());
 
                                 // Invalidar el refresh token anterior
                                 blacklistedTokens.add(refreshRequest.getRefreshToken());
@@ -162,8 +164,8 @@ public class AuthServiceImpl implements AuthService {
                             .collect(Collectors.toList());
 
                     // Generar tokens
-                    String accessToken = jwtService.generateAccessToken(user.getId(), user.getUsername(), roleNames);
-                    String refreshToken = jwtService.generateRefreshToken(user.getId(), user.getUsername());
+                    String accessToken = jwtService.generateAccessToken(user.getId(), user.getUsername(), user.getMunicipalCode(), roleNames);
+                    String refreshToken = jwtService.generateRefreshToken(user.getId(), user.getUsername(), user.getMunicipalCode());
 
                     return Mono.just(LoginResponseDto.builder()
                             .accessToken(accessToken)
@@ -172,6 +174,7 @@ public class AuthServiceImpl implements AuthService {
                             .expiresIn(3600L) // 1 hora
                             .userId(user.getId())
                             .username(user.getUsername())
+                            .municipalCode(user.getMunicipalCode()) // Código de municipalidad
                             .status(user.getStatus())
                             .roles(roleNames)
                             .loginTime(LocalDateTime.now())

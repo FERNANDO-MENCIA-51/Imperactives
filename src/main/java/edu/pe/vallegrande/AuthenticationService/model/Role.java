@@ -43,4 +43,7 @@ public class Role {
 
     @Column("created_by")
     private UUID createdBy;
+
+    @Column("municipal_code")
+    private UUID municipalCode;
 }

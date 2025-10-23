@@ -6,10 +6,10 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
-import java.util.UUID;
 
 /**
  * DTO para solicitudes de asignación de roles
+ * assignedBy y municipalCode se obtienen automáticamente del usuario autenticado
  */
 @Data
 @Builder
@@ -17,7 +17,6 @@ import java.util.UUID;
 @AllArgsConstructor
 public class AssignRoleRequestDto {
     
-    private UUID assignedBy;
     private LocalDate expirationDate;
     private Boolean active;
 }

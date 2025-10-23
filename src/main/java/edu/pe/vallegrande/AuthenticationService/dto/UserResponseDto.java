@@ -25,6 +25,7 @@ public class UserResponseDto {
     private UUID areaId;
     private UUID positionId;
     private UUID directManagerId;
+    private UUID municipalCode;
     private String status;
     private LocalDateTime lastLogin;
     private Integer loginAttempts;

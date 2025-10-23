@@ -35,18 +35,26 @@ public class RoleServiceImpl implements RoleService {
                     if (exists) {
                         return Mono.error(new DuplicateResourceException("Ya existe un rol con el nombre: " + roleRequestDto.getName()));
                     }
-                    
-                    Role role = Role.builder()
-                            .name(roleRequestDto.getName())
-                            .description(roleRequestDto.getDescription())
-                            .isSystem(roleRequestDto.getIsSystem() != null ? roleRequestDto.getIsSystem() : false)
-                            .active(roleRequestDto.getActive() != null ? roleRequestDto.getActive() : true)
-                            .createdAt(LocalDateTime.now())
-                            .createdBy(roleRequestDto.getCreatedBy())
-                            .build();
-                    
-                    return roleRepository.save(role);
+                    return Mono.just(exists);
                 })
+                .then(edu.pe.vallegrande.AuthenticationService.util.SecurityUtils.getCurrentUserId())
+                .flatMap(currentUserId -> 
+                    edu.pe.vallegrande.AuthenticationService.util.SecurityUtils.getCurrentUserMunicipalCode()
+                        .map(municipalCode -> {
+                            Role role = Role.builder()
+                                    .name(roleRequestDto.getName())
+                                    .description(roleRequestDto.getDescription())
+                                    .isSystem(roleRequestDto.getIsSystem() != null ? roleRequestDto.getIsSystem() : false)
+                                    .active(roleRequestDto.getActive() != null ? roleRequestDto.getActive() : true)
+                                    .createdAt(LocalDateTime.now())
+                                    .createdBy(currentUserId) // ✅ Automático
+                                    .municipalCode(municipalCode) // ✅ Automático
+                                    .build();
+                            
+                            return role;
+                        })
+                )
+                .flatMap(roleRepository::save)
                 .map(this::mapToResponseDto)
                 .doOnSuccess(role -> log.info("Rol creado exitosamente: {}", role.getName()))
                 .doOnError(error -> log.error("Error al crear rol: {}", error.getMessage()));
@@ -117,6 +125,7 @@ public class RoleServiceImpl implements RoleService {
                             .active(roleRequestDto.getActive() != null ? roleRequestDto.getActive() : existingRole.getActive())
                             .createdAt(existingRole.getCreatedAt())
                             .createdBy(existingRole.getCreatedBy())
+                            .municipalCode(existingRole.getMunicipalCode()) // ✅ Mantener el original
                             .build();
                     
                     return roleRepository.save(updatedRole);
@@ -173,6 +182,7 @@ public class RoleServiceImpl implements RoleService {
                 .active(role.getActive())
                 .createdAt(role.getCreatedAt())
                 .createdBy(role.getCreatedBy())
+                .municipalCode(role.getMunicipalCode())
                 .build();
     }
 }

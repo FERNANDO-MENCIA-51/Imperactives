@@ -6,8 +6,6 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.util.UUID;
-
 /**
  * DTO para las solicitudes de creación y actualización de roles
  */
@@ -26,5 +24,4 @@ public class RoleRequestDto {
     
     private Boolean isSystem;
     private Boolean active;
-    private UUID createdBy;
 }

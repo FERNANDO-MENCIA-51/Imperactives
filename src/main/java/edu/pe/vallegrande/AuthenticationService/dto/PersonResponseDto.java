@@ -21,6 +21,7 @@ public class PersonResponseDto {
     private UUID id;
     private Integer documentTypeId;
     private String documentNumber;
+    private String personType; // N = Natural, J = Jurídica
     private String firstName;
     private String lastName;
     private String middleName;
@@ -32,6 +33,7 @@ public class PersonResponseDto {
     private String workPhone;
     private String personalEmail;
     private String address;
+    private UUID municipalCode;
     private Boolean status;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

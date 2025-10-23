@@ -42,6 +42,16 @@ public class UserServiceImpl implements UserService {
                         return Mono.error(new DuplicateResourceException(
                                 "Ya existe un usuario con el username: " + userRequestDto.getUsername()));
                     }
+                    return Mono.just(exists);
+                })
+                .then(Mono.zip(
+                        edu.pe.vallegrande.AuthenticationService.util.SecurityUtils.getCurrentUserId()
+                                .defaultIfEmpty(UUID.fromString("00000000-0000-0000-0000-000000000000")),
+                        edu.pe.vallegrande.AuthenticationService.util.SecurityUtils.getCurrentUserMunicipalCode()
+                                .defaultIfEmpty(UUID.fromString("00000000-0000-0000-0000-000000000000"))))
+                .map(tuple -> {
+                    UUID currentUserId = tuple.getT1();
+                    UUID municipalCode = tuple.getT2();
 
                     // Convertir Map a String para almacenar en la base de datos
                     String preferencesAsString = convertMapToString(userRequestDto.getPreferences());
@@ -53,17 +63,19 @@ public class UserServiceImpl implements UserService {
                             .areaId(userRequestDto.getAreaId())
                             .positionId(userRequestDto.getPositionId())
                             .directManagerId(userRequestDto.getDirectManagerId())
+                            .municipalCode(municipalCode) // ✅ Automático del usuario logueado
                             .status(userRequestDto.getStatus() != null ? userRequestDto.getStatus() : "ACTIVE")
                             .loginAttempts(0)
                             .preferences(preferencesAsString)
-                            .createdBy(userRequestDto.getCreatedBy())
+                            .createdBy(currentUserId) // ✅ Automático del usuario logueado
                             .createdAt(LocalDateTime.now())
                             .updatedAt(LocalDateTime.now())
                             .version(1)
                             .build();
 
-                    return userRepository.save(user);
+                    return user;
                 })
+                .flatMap(userRepository::save)
                 .map(this::mapToResponseDto)
                 .doOnSuccess(user -> log.info("Usuario creado exitosamente: {}", user.getUsername()))
                 .doOnError(error -> log.error("Error al crear usuario: {}", error.getMessage()));
@@ -131,40 +143,45 @@ public class UserServiceImpl implements UserService {
                     }
                     return Mono.just(existingUser);
                 })
-                .flatMap(existingUser -> {
-                    // Convertir Map a String para almacenar en la base de datos
-                    String preferencesAsString = userRequestDto.getPreferences() != null
-                            ? convertMapToString(userRequestDto.getPreferences())
-                            : existingUser.getPreferences();
+                .flatMap(existingUser -> edu.pe.vallegrande.AuthenticationService.util.SecurityUtils.getCurrentUserId()
+                        .defaultIfEmpty(existingUser.getUpdatedBy()) // Fallback al anterior si no hay contexto
+                        .map(currentUserId -> {
+                            // Convertir Map a String para almacenar en la base de datos
+                            String preferencesAsString = userRequestDto.getPreferences() != null
+                                    ? convertMapToString(userRequestDto.getPreferences())
+                                    : existingUser.getPreferences();
 
-                    User updatedUser = User.builder()
-                            .id(existingUser.getId())
-                            .username(userRequestDto.getUsername())
-                            .passwordHash(
-                                    userRequestDto.getPassword() != null ? hashPassword(userRequestDto.getPassword())
-                                            : existingUser.getPasswordHash())
-                            .personId(userRequestDto.getPersonId() != null ? userRequestDto.getPersonId()
-                                    : existingUser.getPersonId())
-                            .areaId(userRequestDto.getAreaId() != null ? userRequestDto.getAreaId()
-                                    : existingUser.getAreaId())
-                            .positionId(userRequestDto.getPositionId() != null ? userRequestDto.getPositionId()
-                                    : existingUser.getPositionId())
-                            .directManagerId(userRequestDto.getDirectManagerId())
-                            .status(userRequestDto.getStatus() != null ? userRequestDto.getStatus()
-                                    : existingUser.getStatus())
-                            .lastLogin(existingUser.getLastLogin())
-                            .loginAttempts(existingUser.getLoginAttempts())
-                            .blockedUntil(existingUser.getBlockedUntil())
-                            .preferences(preferencesAsString)
-                            .createdBy(existingUser.getCreatedBy())
-                            .createdAt(existingUser.getCreatedAt())
-                            .updatedBy(userRequestDto.getUpdatedBy())
-                            .updatedAt(LocalDateTime.now())
-                            .version(existingUser.getVersion() + 1)
-                            .build();
+                            User updatedUser = User.builder()
+                                    .id(existingUser.getId())
+                                    .username(userRequestDto.getUsername())
+                                    .passwordHash(
+                                            userRequestDto.getPassword() != null
+                                                    ? hashPassword(userRequestDto.getPassword())
+                                                    : existingUser.getPasswordHash())
+                                    .personId(userRequestDto.getPersonId() != null ? userRequestDto.getPersonId()
+                                            : existingUser.getPersonId())
+                                    .areaId(userRequestDto.getAreaId() != null ? userRequestDto.getAreaId()
+                                            : existingUser.getAreaId())
+                                    .positionId(userRequestDto.getPositionId() != null ? userRequestDto.getPositionId()
+                                            : existingUser.getPositionId())
+                                    .directManagerId(userRequestDto.getDirectManagerId())
+                                    .municipalCode(existingUser.getMunicipalCode()) // ✅ Mantener el original
+                                    .status(userRequestDto.getStatus() != null ? userRequestDto.getStatus()
+                                            : existingUser.getStatus())
+                                    .lastLogin(existingUser.getLastLogin())
+                                    .loginAttempts(existingUser.getLoginAttempts())
+                                    .blockedUntil(existingUser.getBlockedUntil())
+                                    .preferences(preferencesAsString)
+                                    .createdBy(existingUser.getCreatedBy())
+                                    .createdAt(existingUser.getCreatedAt())
+                                    .updatedBy(currentUserId) // ✅ Automático del usuario logueado
+                                    .updatedAt(LocalDateTime.now())
+                                    .version(existingUser.getVersion() + 1)
+                                    .build();
 
-                    return userRepository.save(updatedUser);
-                })
+                            return updatedUser;
+                        }))
+                .flatMap(userRepository::save)
                 .map(this::mapToResponseDto);
     }
 
@@ -274,6 +291,7 @@ public class UserServiceImpl implements UserService {
                 .areaId(user.getAreaId())
                 .positionId(user.getPositionId())
                 .directManagerId(user.getDirectManagerId())
+                .municipalCode(user.getMunicipalCode())
                 .status(user.getStatus())
                 .lastLogin(user.getLastLogin())
                 .loginAttempts(user.getLoginAttempts())

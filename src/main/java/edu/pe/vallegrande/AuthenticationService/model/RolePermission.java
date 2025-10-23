@@ -31,4 +31,7 @@ public class RolePermission {
     
     @Column("status")
     private Boolean status;
+
+    @Column("municipal_code")
+    private UUID municipalCode;
 }

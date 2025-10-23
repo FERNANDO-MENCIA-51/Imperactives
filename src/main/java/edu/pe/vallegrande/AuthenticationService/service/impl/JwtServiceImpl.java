@@ -19,24 +19,25 @@ import java.util.UUID;
 @Slf4j
 @Service
 public class JwtServiceImpl implements JwtService {
-    
+
     private final SecretKey secretKey;
     private final long accessTokenExpiration = 3600; // 1 hora en segundos
     private final long refreshTokenExpiration = 604800; // 7 días en segundos
-    
+
     public JwtServiceImpl() {
         // Generar clave secreta segura usando el nuevo método
         this.secretKey = Jwts.SIG.HS512.key().build();
     }
-    
+
     @Override
-    public String generateAccessToken(UUID userId, String username, List<String> roles) {
+    public String generateAccessToken(UUID userId, String username, UUID municipalCode, List<String> roles) {
         Instant now = Instant.now();
         Instant expiration = now.plus(accessTokenExpiration, ChronoUnit.SECONDS);
-        
+
         return Jwts.builder()
                 .subject(username)
                 .claim("userId", userId.toString())
+                .claim("municipalCode", municipalCode != null ? municipalCode.toString() : null)
                 .claim("roles", roles)
                 .claim("type", "access")
                 .issuedAt(Date.from(now))
@@ -44,22 +45,23 @@ public class JwtServiceImpl implements JwtService {
                 .signWith(secretKey)
                 .compact();
     }
-    
+
     @Override
-    public String generateRefreshToken(UUID userId, String username) {
+    public String generateRefreshToken(UUID userId, String username, UUID municipalCode) {
         Instant now = Instant.now();
         Instant expiration = now.plus(refreshTokenExpiration, ChronoUnit.SECONDS);
-        
+
         return Jwts.builder()
                 .subject(username)
                 .claim("userId", userId.toString())
+                .claim("municipalCode", municipalCode != null ? municipalCode.toString() : null)
                 .claim("type", "refresh")
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(expiration))
                 .signWith(secretKey)
                 .compact();
     }
-    
+
     @Override
     public boolean validateToken(String token) {
         try {
@@ -73,7 +75,7 @@ public class JwtServiceImpl implements JwtService {
             return false;
         }
     }
-    
+
     @Override
     public Claims extractClaims(String token) {
         try {
@@ -87,13 +89,13 @@ public class JwtServiceImpl implements JwtService {
             return null;
         }
     }
-    
+
     @Override
     public String extractUsername(String token) {
         Claims claims = extractClaims(token);
         return claims != null ? claims.getSubject() : null;
     }
-    
+
     @Override
     public UUID extractUserId(String token) {
         Claims claims = extractClaims(token);
@@ -103,14 +105,14 @@ public class JwtServiceImpl implements JwtService {
         }
         return null;
     }
-    
+
     @Override
     @SuppressWarnings("unchecked")
     public List<String> extractRoles(String token) {
         Claims claims = extractClaims(token);
         return claims != null ? (List<String>) claims.get("roles") : List.of();
     }
-    
+
     @Override
     public boolean isTokenExpired(String token) {
         Claims claims = extractClaims(token);

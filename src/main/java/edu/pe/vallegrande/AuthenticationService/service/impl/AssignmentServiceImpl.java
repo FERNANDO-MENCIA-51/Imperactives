@@ -62,18 +62,30 @@ public class AssignmentServiceImpl implements AssignmentService {
                     if (exists) {
                         return Mono.error(new DuplicateResourceException("El usuario ya tiene asignado este rol"));
                     }
+                    return Mono.just(exists);
+                })
+                .then(Mono.zip(
+                        edu.pe.vallegrande.AuthenticationService.util.SecurityUtils.getCurrentUserId()
+                                .defaultIfEmpty(UUID.fromString("00000000-0000-0000-0000-000000000000")),
+                        edu.pe.vallegrande.AuthenticationService.util.SecurityUtils.getCurrentUserMunicipalCode()
+                                .defaultIfEmpty(UUID.fromString("00000000-0000-0000-0000-000000000000"))))
+                .map(tuple -> {
+                    UUID assignedBy = tuple.getT1();
+                    UUID municipalCode = tuple.getT2();
 
                     UserRole userRole = UserRole.builder()
                             .userId(userId)
                             .roleId(roleId)
-                            .assignedBy(request.getAssignedBy())
+                            .assignedBy(assignedBy)  // ✅ Automático del usuario logueado
                             .assignedAt(LocalDateTime.now())
                             .expirationDate(request.getExpirationDate())
                             .active(request.getActive() != null ? request.getActive() : true)
+                            .municipalCode(municipalCode)  // ✅ Automático del usuario logueado
                             .build();
 
-                    return userRoleRepository.save(userRole);
+                    return userRole;
                 })
+                .flatMap(userRoleRepository::save)
                 .flatMap(this::mapUserRoleToDto)
                 .doOnSuccess(assignment -> log.info("Rol asignado exitosamente: {} -> {}", userId, roleId));
     }
@@ -115,16 +127,22 @@ public class AssignmentServiceImpl implements AssignmentService {
                     if (exists) {
                         return Mono.error(new DuplicateResourceException("El rol ya tiene asignado este permiso"));
                     }
-
+                    return Mono.just(exists);
+                })
+                .then(edu.pe.vallegrande.AuthenticationService.util.SecurityUtils.getCurrentUserMunicipalCode()
+                        .defaultIfEmpty(UUID.fromString("00000000-0000-0000-0000-000000000000")))
+                .map(municipalCode -> {
                     RolePermission rolePermission = RolePermission.builder()
                             .roleId(roleId)
                             .permissionId(permissionId)
                             .createdAt(LocalDateTime.now())
                             .status(true)
+                            .municipalCode(municipalCode)  // ✅ Automático del usuario logueado
                             .build();
 
-                    return rolePermissionRepository.save(rolePermission);
+                    return rolePermission;
                 })
+                .flatMap(rolePermissionRepository::save)
                 .map(this::mapRolePermissionToDto)
                 .doOnSuccess(assignment -> log.info("Permiso asignado exitosamente: {} -> {}", roleId, permissionId));
     }
@@ -190,6 +208,7 @@ public class AssignmentServiceImpl implements AssignmentService {
                             .assignedAt(userRole.getAssignedAt())
                             .expirationDate(userRole.getExpirationDate())
                             .active(userRole.getActive())
+                            .municipalCode(userRole.getMunicipalCode())  // ✅ Incluir código de municipalidad
                             .build();
                 });
     }
@@ -206,6 +225,7 @@ public class AssignmentServiceImpl implements AssignmentService {
                 .description("Description") // Temporal
                 .createdAt(rolePermission.getCreatedAt())
                 .status(rolePermission.getStatus())
+                .municipalCode(rolePermission.getMunicipalCode())  // ✅ Incluir código de municipalidad
                 .build();
     }
 

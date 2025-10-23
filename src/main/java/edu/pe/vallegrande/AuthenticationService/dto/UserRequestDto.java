@@ -39,6 +39,4 @@ public class UserRequestDto {
     private String status; // ACTIVE, INACTIVE, SUSPENDED
     
     private Map<String, Object> preferences;
-    private UUID createdBy;
-    private UUID updatedBy;
 }

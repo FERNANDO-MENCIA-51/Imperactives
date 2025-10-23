@@ -12,12 +12,12 @@ public interface JwtService {
     /**
      * Generar token de acceso
      */
-    String generateAccessToken(UUID userId, String username, List<String> roles);
+    String generateAccessToken(UUID userId, String username, UUID municipalCode, List<String> roles);
     
     /**
      * Generar token de refresh
      */
-    String generateRefreshToken(UUID userId, String username);
+    String generateRefreshToken(UUID userId, String username, UUID municipalCode);
     
     /**
      * Validar token (síncrono para filtros)

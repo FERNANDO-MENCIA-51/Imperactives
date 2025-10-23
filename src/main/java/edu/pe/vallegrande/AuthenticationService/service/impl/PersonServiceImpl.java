@@ -27,37 +27,14 @@ import java.util.UUID;
 public class PersonServiceImpl implements PersonService {
 
     private final PersonRepository personRepository;
-    private final edu.pe.vallegrande.AuthenticationService.repository.DocumentTypeRepository documentTypeRepository;
 
     @Override
     public Mono<PersonResponseDto> createPerson(PersonRequestDto personRequestDto) {
         log.info("Creando nueva persona: {} {}", personRequestDto.getFirstName(), personRequestDto.getLastName());
 
-        // Validar longitud del documento según el tipo
-        return documentTypeRepository.findById(personRequestDto.getDocumentTypeId())
-                .switchIfEmpty(Mono.error(new ResourceNotFoundException(
-                        "Tipo de documento no encontrado con ID: " + personRequestDto.getDocumentTypeId())))
-                .flatMap(documentType -> {
-                    // Validar longitud del documento
-                    int documentLength = personRequestDto.getDocumentNumber().length();
-                    if (documentLength != documentType.getLength()) {
-                        return Mono.error(new IllegalArgumentException(
-                                String.format(
-                                        "El número de documento debe tener exactamente %d caracteres para el tipo %s. Se recibieron %d caracteres",
-                                        documentType.getLength(), documentType.getDescription(), documentLength)));
-                    }
-
-                    // Validar que el tipo de documento esté activo
-                    if (!documentType.getActive()) {
-                        return Mono.error(new IllegalArgumentException(
-                                "El tipo de documento " + documentType.getDescription() + " no está activo"));
-                    }
-
-                    return Mono.just(documentType);
-                })
-                .then(personRepository.existsByDocumentTypeIdAndDocumentNumber(
+        return personRepository.existsByDocumentTypeIdAndDocumentNumber(
                         personRequestDto.getDocumentTypeId(),
-                        personRequestDto.getDocumentNumber()))
+                        personRequestDto.getDocumentNumber())
                 .flatMap(exists -> {
                     if (exists) {
                         return Mono.error(new DuplicateResourceException(
@@ -146,32 +123,6 @@ public class PersonServiceImpl implements PersonService {
         return personRepository.findById(id)
                 .switchIfEmpty(Mono.error(new ResourceNotFoundException("Persona no encontrada con ID: " + id)))
                 .flatMap(existingPerson -> {
-                    // Validar longitud del documento según el tipo
-                    return documentTypeRepository.findById(personRequestDto.getDocumentTypeId())
-                            .switchIfEmpty(Mono.error(new ResourceNotFoundException(
-                                    "Tipo de documento no encontrado con ID: " + personRequestDto.getDocumentTypeId())))
-                            .flatMap(documentType -> {
-                                // Validar longitud del documento
-                                int documentLength = personRequestDto.getDocumentNumber().length();
-                                if (documentLength != documentType.getLength()) {
-                                    return Mono.error(new IllegalArgumentException(
-                                            String.format(
-                                                    "El número de documento debe tener exactamente %d caracteres para el tipo %s. Se recibieron %d caracteres",
-                                                    documentType.getLength(), documentType.getDescription(),
-                                                    documentLength)));
-                                }
-
-                                // Validar que el tipo de documento esté activo
-                                if (!documentType.getActive()) {
-                                    return Mono.error(new IllegalArgumentException(
-                                            "El tipo de documento " + documentType.getDescription()
-                                                    + " no está activo"));
-                                }
-
-                                return Mono.just(existingPerson);
-                            });
-                })
-                .flatMap(existingPerson -> {
                     // Verificar documento si cambió
                     if (!existingPerson.getDocumentTypeId().equals(personRequestDto.getDocumentTypeId()) ||
                             !existingPerson.getDocumentNumber().equals(personRequestDto.getDocumentNumber())) {
@@ -213,6 +164,7 @@ public class PersonServiceImpl implements PersonService {
                             .id(existingPerson.getId())
                             .documentTypeId(personRequestDto.getDocumentTypeId())
                             .documentNumber(personRequestDto.getDocumentNumber())
+                            .personType(personRequestDto.getPersonType())
                             .firstName(personRequestDto.getFirstName())
                             .lastName(personRequestDto.getLastName())
                             .middleName(personRequestDto.getMiddleName())
@@ -222,6 +174,7 @@ public class PersonServiceImpl implements PersonService {
                             .workPhone(personRequestDto.getWorkPhone())
                             .personalEmail(personRequestDto.getPersonalEmail())
                             .address(personRequestDto.getAddress())
+                            .municipalCode(existingPerson.getMunicipalCode()) // ✅ Mantener el original
                             .status(existingPerson.getStatus())
                             .createdAt(existingPerson.getCreatedAt())
                             .updatedAt(LocalDateTime.now())
@@ -274,22 +227,26 @@ public class PersonServiceImpl implements PersonService {
      * Crear entidad Person desde DTO
      */
     private Mono<Person> createPersonEntity(PersonRequestDto dto) {
-        return Mono.just(Person.builder()
-                .documentTypeId(dto.getDocumentTypeId())
-                .documentNumber(dto.getDocumentNumber())
-                .firstName(dto.getFirstName())
-                .lastName(dto.getLastName())
-                .middleName(dto.getMiddleName())
-                .birthDate(dto.getBirthDate())
-                .gender(dto.getGender())
-                .personalPhone(dto.getPersonalPhone())
-                .workPhone(dto.getWorkPhone())
-                .personalEmail(dto.getPersonalEmail())
-                .address(dto.getAddress())
-                .status(true)
-                .createdAt(LocalDateTime.now())
-                .updatedAt(LocalDateTime.now())
-                .build());
+        return edu.pe.vallegrande.AuthenticationService.util.SecurityUtils.getCurrentUserMunicipalCode()
+                .defaultIfEmpty(UUID.fromString("00000000-0000-0000-0000-000000000000")) // Fallback para bootstrap
+                .map(municipalCode -> Person.builder()
+                        .documentTypeId(dto.getDocumentTypeId())
+                        .documentNumber(dto.getDocumentNumber())
+                        .personType(dto.getPersonType())
+                        .firstName(dto.getFirstName())
+                        .lastName(dto.getLastName())
+                        .middleName(dto.getMiddleName())
+                        .birthDate(dto.getBirthDate())
+                        .gender(dto.getGender())
+                        .personalPhone(dto.getPersonalPhone())
+                        .workPhone(dto.getWorkPhone())
+                        .personalEmail(dto.getPersonalEmail())
+                        .address(dto.getAddress())
+                        .municipalCode(municipalCode) // ✅ Automático
+                        .status(true)
+                        .createdAt(LocalDateTime.now())
+                        .updatedAt(LocalDateTime.now())
+                        .build());
     }
 
     /**
@@ -300,6 +257,7 @@ public class PersonServiceImpl implements PersonService {
                 .id(person.getId())
                 .documentTypeId(person.getDocumentTypeId())
                 .documentNumber(person.getDocumentNumber())
+                .personType(person.getPersonType())
                 .firstName(person.getFirstName())
                 .lastName(person.getLastName())
                 .middleName(person.getMiddleName())
@@ -311,6 +269,7 @@ public class PersonServiceImpl implements PersonService {
                 .workPhone(person.getWorkPhone())
                 .personalEmail(person.getPersonalEmail())
                 .address(person.getAddress())
+                .municipalCode(person.getMunicipalCode())
                 .status(person.getStatus())
                 .createdAt(person.getCreatedAt())
                 .updatedAt(person.getUpdatedAt())

@@ -44,6 +44,9 @@ public class User {
     @Column("direct_manager_id")
     private UUID directManagerId;
 
+    @Column("municipal_code")
+    private UUID municipalCode;
+
     @Column("status")
     private String status;
 

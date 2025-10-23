@@ -6,8 +6,6 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.util.UUID;
-
 /**
  * DTO para las solicitudes de creación y actualización de permisos
  */
@@ -30,6 +28,4 @@ public class PermissionRequestDto {
 
     @Size(max = 500, message = "La descripción no puede exceder 500 caracteres")
     private String description;
-    
-    private UUID createdBy;
 }

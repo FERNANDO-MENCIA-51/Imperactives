@@ -59,6 +59,9 @@ public class JwtAuthenticationFilter implements WebFilter {
             if (jwtService.validateToken(token)) {
                 String username = jwtService.extractUsername(token);
                 List<String> roles = jwtService.extractRoles(token);
+                
+                // Extraer todos los claims del JWT
+                io.jsonwebtoken.Claims claims = jwtService.extractClaims(token);
 
                 log.debug("Usuario autenticado: {} con roles: {}", username, roles);
 
@@ -67,9 +70,12 @@ public class JwtAuthenticationFilter implements WebFilter {
                         .map(role -> new SimpleGrantedAuthority("ROLE_" + role))
                         .collect(Collectors.toList());
 
-                // Crear authentication token
-                UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(username,
-                        null, authorities);
+                // Crear authentication token con los claims como principal
+                // Esto permite que SecurityUtils pueda extraer userId y municipalCode
+                UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                        claims,  // ✅ Usar claims como principal en lugar de solo username
+                        null, 
+                        authorities);
 
                 // Establecer el contexto de seguridad
                 return chain.filter(exchange)

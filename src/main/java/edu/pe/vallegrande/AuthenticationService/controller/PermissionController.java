@@ -58,14 +58,19 @@ public class PermissionController {
                                 permissionRequestDto.getAction(),
                                 permissionRequestDto.getResource());
 
-                Permission permission = Permission.builder()
-                                .module(permissionRequestDto.getModule())
-                                .action(permissionRequestDto.getAction())
-                                .resource(permissionRequestDto.getResource())
-                                .description(permissionRequestDto.getDescription())
-                                .build();
-
-                return permissionService.createPermission(permission)
+                return edu.pe.vallegrande.AuthenticationService.util.SecurityUtils.getCurrentUserId()
+                                .flatMap(currentUserId -> 
+                                        edu.pe.vallegrande.AuthenticationService.util.SecurityUtils.getCurrentUserMunicipalCode()
+                                                .map(municipalCode -> Permission.builder()
+                                                                .module(permissionRequestDto.getModule())
+                                                                .action(permissionRequestDto.getAction())
+                                                                .resource(permissionRequestDto.getResource())
+                                                                .description(permissionRequestDto.getDescription())
+                                                                .createdBy(currentUserId) // ✅ Automático
+                                                                .municipalCode(municipalCode) // ✅ Automático
+                                                                .build())
+                                )
+                                .flatMap(permissionService::createPermission)
                                 .map(this::mapToResponseDto)
                                 .map(responseDto -> {
                                         log.info("Permiso creado exitosamente con ID: {}", responseDto.getId());
@@ -258,6 +263,7 @@ public class PermissionController {
                                 .createdAt(permission.getCreatedAt())
                                 .createdBy(permission.getCreatedBy())
                                 .status(permission.getStatus())
+                                .municipalCode(permission.getMunicipalCode())
                                 .build();
         }
 }

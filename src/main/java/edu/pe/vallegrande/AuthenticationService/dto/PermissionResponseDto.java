@@ -22,4 +22,5 @@ public class PermissionResponseDto {
     private LocalDateTime createdAt;
     private UUID createdBy;
     private Boolean status;
+    private UUID municipalCode;
 }

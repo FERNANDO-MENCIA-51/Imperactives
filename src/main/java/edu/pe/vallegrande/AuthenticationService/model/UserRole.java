@@ -20,22 +20,25 @@ import java.util.UUID;
 @AllArgsConstructor
 @Table("users_roles")
 public class UserRole {
-    
+
     @Column("user_id")
     private UUID userId;
-    
+
     @Column("role_id")
     private UUID roleId;
-    
+
     @Column("assigned_by")
     private UUID assignedBy;
-    
+
     @Column("assigned_at")
     private LocalDateTime assignedAt;
-    
+
     @Column("expiration_date")
     private LocalDate expirationDate;
-    
+
     @Column("active")
     private Boolean active;
+
+    @Column("municipal_code")
+    private UUID municipalCode;
 }

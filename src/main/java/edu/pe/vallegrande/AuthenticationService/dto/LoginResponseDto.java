@@ -24,6 +24,7 @@ public class LoginResponseDto {
     private Long expiresIn; // segundos
     private UUID userId;
     private String username;
+    private UUID municipalCode; // Código de la municipalidad del usuario
     private String status;
     private List<String> roles;
     private LocalDateTime loginTime;
