@@ -18,10 +18,13 @@ Sistema completo de gestión de usuarios, roles y permisos con **Spring Boot Web
 - [Arquitectura](#-arquitectura)
 - [Modelo de Datos](#-modelo-de-datos)
 - [Endpoints API](#-endpoints-api)
+- [Instalación](#-instalación-y-configuración)
 - [Configuración](#-configuración)
-- [Instalación](#-instalación)
+- [Uso y Ejemplos](#-uso-y-ejemplos)
 - [Seguridad](#-seguridad)
-- [Documentación](#-documentación)
+- [Documentación](#-documentación-api)
+- [Troubleshooting](#-troubleshooting)
+- [Contribución](#-contribución)
 
 ---
 
@@ -29,38 +32,45 @@ Sistema completo de gestión de usuarios, roles y permisos con **Spring Boot Web
 
 ### 🔐 Autenticación y Seguridad
 
-- **JWT Authentication** - Tokens de acceso y renovación
+- **JWT Authentication** - Tokens de acceso y renovación con expiración configurable
 - **Spring Security WebFlux** - Seguridad reactiva completa
-- **BCrypt Password Encoding** - Encriptación robusta
-- **Rate Limiting** - Protección contra ataques DDoS
+- **BCrypt Password Encoding** - Encriptación robusta con salt automático
+- **Rate Limiting** - Protección contra ataques DDoS y fuerza bruta
 - **CORS Configurado** - Integración segura con frontend
-- **Bloqueo Automático** - Protección contra fuerza bruta
+- **Bloqueo Automático** - Protección tras múltiples intentos fallidos
+- **Token Validation** - Endpoint para validar tokens JWT
 
 ### 👥 Gestión de Usuarios
 
-- **CRUD Completo** - Crear, leer, actualizar, eliminar
+- **CRUD Completo** - Crear, leer, actualizar, eliminar (soft delete)
 - **Estados de Usuario** - ACTIVE, INACTIVE, SUSPENDED
-- **Búsquedas Avanzadas** - Por username, documento, email
-- **Paginación** - Soporte para grandes volúmenes de datos
+- **Búsquedas Avanzadas** - Por username, documento, email, área, posición
+- **Filtros Múltiples** - Por status, área, posición, manager
 - **Validaciones Exhaustivas** - Bean Validation + personalizadas
-- **Auditoría Automática** - Registro de cambios y timestamps
+- **Auditoría Automática** - Registro de cambios con created_by/updated_by
+- **Gestión de Bloqueos** - Bloqueo/desbloqueo temporal de usuarios
+- **Jerarquía Organizacional** - Soporte para managers y estructura de reportes
 
 ### 🎭 Sistema RBAC (Role-Based Access Control)
 
 - **Roles Jerárquicos** - SUPER_ADMIN, ADMIN, USER_MANAGER, VIEWER
-- **Permisos Granulares** - Por módulo, acción y recurso
-- **Asignación Flexible** - Usuario-Rol con expiración
-- **Roles del Sistema** - Roles protegidos no modificables
+- **Permisos Granulares** - Por módulo (users, persons, roles, permissions, assignments)
+- **Acciones Específicas** - read, write, delete, manage
+- **Asignación Flexible** - Usuario-Rol con expiración opcional
+- **Roles del Sistema** - Roles protegidos no modificables (is_system)
 - **Permisos Efectivos** - Cálculo automático por usuario
+- **Multi-tenancy** - Soporte para múltiples municipalidades (municipal_code)
 
 ### 🛠️ Características Técnicas
 
-- **Arquitectura Reactiva** - WebFlux + R2DBC
-- **Base de Datos PostgreSQL** - Esquema robusto con constraints
-- **Documentación Swagger** - API interactiva
-- **Logging Avanzado** - Rotación automática de logs
-- **Monitoreo** - Spring Boot Actuator
-- **Configuración Flexible** - Variables de entorno
+- **Arquitectura Reactiva** - WebFlux + R2DBC para alta concurrencia
+- **Base de Datos PostgreSQL** - Esquema robusto con constraints y foreign keys
+- **Documentación Swagger** - API interactiva en `/swagger-ui.html`
+- **Logging Avanzado** - Rotación automática de logs con SLF4J + Logback
+- **Monitoreo** - Spring Boot Actuator con endpoints de health y metrics
+- **Configuración Flexible** - Variables de entorno y profiles
+- **Versionado Optimista** - Control de concurrencia con campo version
+- **Pool de Conexiones** - R2DBC connection pool optimizado
 
 ---
 
@@ -123,7 +133,6 @@ Sistema completo de gestión de usuarios, roles y permisos con **Spring Boot Web
 │  │  - RoleController                                  │     │
 │  │  - PermissionController                            │     │
 │  │  - AssignmentController                            │     │
-│  │  - DocumentTypeController                          │     │
 │  └────────────────────────────────────────────────────┘     │
 │                                                               │
 │  ┌────────────────────────────────────────────────────┐     │
@@ -145,7 +154,7 @@ Sistema completo de gestión de usuarios, roles y permisos con **Spring Boot Web
 │  │  - RoleService / RoleServiceImpl                   │     │
 │  │  - PermissionService / PermissionServiceImpl       │     │
 │  │  - AssignmentService / AssignmentServiceImpl       │     │
-│  │  - JwtService                                      │     │
+│  │  - JwtService / JwtServiceImpl                     │     │
 │  └────────────────────────────────────────────────────┘     │
 └───────────────────────────┬───────────────────────────────────┘
                             │ Entities
@@ -160,7 +169,6 @@ Sistema completo de gestión de usuarios, roles y permisos con **Spring Boot Web
 │  │  - PermissionRepository                            │     │
 │  │  - UserRoleRepository                              │     │
 │  │  - RolePermissionRepository                        │     │
-│  │  - DocumentTypeRepository                          │     │
 │  └────────────────────────────────────────────────────┘     │
 └───────────────────────────┬───────────────────────────────────┘
                             │ SQL Queries
@@ -176,49 +184,92 @@ Sistema completo de gestión de usuarios, roles y permisos con **Spring Boot Web
 ```
 src/main/java/edu/pe/vallegrande/AuthenticationService/
 ├── config/                    # Configuraciones
-│   ├── CorsConfig.java
-│   ├── SecurityConfig.java
-│   ├── SwaggerConfig.java
-│   └── ...
+│   ├── AuditConfig.java       # Configuración de auditoría
+│   ├── CorsConfig.java        # Configuración CORS
+│   ├── R2dbcConfig.java       # Configuración R2DBC
+│   ├── RateLimitConfig.java   # Configuración rate limiting
+│   ├── SecurityConfig.java    # Configuración de seguridad
+│   ├── SwaggerConfig.java     # Configuración Swagger/OpenAPI
+│   └── WebFluxConfig.java     # Configuración WebFlux
 ├── controller/                # Controladores REST
+│   ├── AssignmentController.java
 │   ├── AuthController.java
-│   ├── UserController.java
-│   └── ...
+│   ├── PermissionController.java
+│   ├── PersonController.java
+│   ├── RoleController.java
+│   └── UserController.java
 ├── dto/                       # Data Transfer Objects
 │   ├── validation/            # Validaciones personalizadas
 │   │   ├── MinimumAge.java
 │   │   ├── MinimumAgeValidator.java
 │   │   └── ValidationUtils.java
+│   ├── AssignRoleRequestDto.java
+│   ├── ErrorResponseDto.java
 │   ├── LoginRequestDto.java
+│   ├── LoginResponseDto.java
+│   ├── PageResponseDto.java
+│   ├── PermissionRequestDto.java
+│   ├── PermissionResponseDto.java
+│   ├── PersonRequestDto.java
+│   ├── PersonResponseDto.java
+│   ├── RefreshTokenRequestDto.java
+│   ├── RolePermissionAssignmentDto.java
+│   ├── RoleRequestDto.java
+│   ├── RoleResponseDto.java
+│   ├── TokenResponseDto.java
+│   ├── UserRequestDto.java
 │   ├── UserResponseDto.java
-│   └── ...
+│   └── UserRoleAssignmentDto.java
 ├── exception/                 # Manejo de excepciones
+│   ├── DuplicateResourceException.java
 │   ├── GlobalExceptionHandler.java
-│   ├── ResourceNotFoundException.java
-│   └── ...
+│   └── ResourceNotFoundException.java
 ├── model/                     # Entidades de dominio
-│   ├── User.java
+│   ├── Permission.java
 │   ├── Person.java
 │   ├── Role.java
-│   └── ...
+│   ├── RolePermission.java
+│   ├── User.java
+│   └── UserRole.java
 ├── repository/                # Acceso a datos
-│   ├── UserRepository.java
+│   ├── PermissionRepository.java
 │   ├── PersonRepository.java
-│   └── ...
+│   ├── RolePermissionRepository.java
+│   ├── RoleRepository.java
+│   ├── UserRepository.java
+│   └── UserRoleRepository.java
 ├── security/                  # Seguridad
-│   ├── SecurityConfig.java
 │   ├── JwtAuthenticationFilter.java
 │   ├── RateLimitFilter.java
+│   ├── SecurityConfig.java
 │   └── SecurityUtils.java
 ├── service/                   # Lógica de negocio
 │   ├── impl/                  # Implementaciones
+│   │   ├── AssignmentServiceImpl.java
 │   │   ├── AuthServiceImpl.java
-│   │   ├── UserServiceImpl.java
-│   │   └── ...
+│   │   ├── JwtServiceImpl.java
+│   │   ├── PermissionServiceImpl.java
+│   │   ├── PersonServiceImpl.java
+│   │   ├── RoleServiceImpl.java
+│   │   └── UserServiceImpl.java
+│   ├── AssignmentService.java
 │   ├── AuthService.java
-│   ├── UserService.java
-│   └── ...
+│   ├── JwtService.java
+│   ├── PermissionService.java
+│   ├── PersonService.java
+│   ├── RoleService.java
+│   └── UserService.java
+├── util/                      # Utilidades
+│   └── SecurityUtils.java
 └── AuthenticationServiceApplication.java
+
+src/main/resources/
+├── Database/
+│   ├── schema.sql             # Esquema de base de datos
+│   └── data.sql               # Datos iniciales
+├── META-INF/
+│   └── additional-spring-configuration-metadata.json
+└── application.yml            # Configuración de la aplicación
 ```
 
 ---
@@ -229,51 +280,49 @@ src/main/java/edu/pe/vallegrande/AuthenticationService/
 
 ```
 ┌──────────────────┐
-│  document_types  │
+│     persons      │
 │  ──────────────  │
 │  PK id           │
-│     code         │
-│     description  │
-│     length       │
-│     active       │
+│  FK document_type│◄─── (Referencia externa a microservicio)
+│     doc_number   │
+│     person_type  │
+│     first_name   │
+│     last_name    │
+│     middle_name  │
+│     birth_date   │
+│     gender       │
+│     personal_email│
+│     personal_phone│
+│     work_phone   │
+│     address      │
+│     municipal_code│
+│     status       │
 └────────┬─────────┘
          │
-         │ 1:N
+         │ 1:1
          ▼
 ┌──────────────────┐       ┌──────────────────┐       ┌──────────────────┐
-│     persons      │       │      users       │       │   users_roles    │
-│  ──────────────  │◄──────│  ──────────────  │──────►│  ──────────────  │
-│  PK id           │  1:1  │  PK id           │  N:M  │  PK user_id      │
-│  FK document_type│       │  FK person_id    │       │  PK role_id      │
-│     doc_number   │       │     username     │       │  FK assigned_by  │
-│     first_name   │       │     password_hash│       │     assigned_at  │
-│     last_name    │       │     status       │       │     expiration   │
-│     birth_date   │       │     last_login   │       │     active       │
-│     gender       │       │     login_attempts│      └────────┬─────────┘
-│     email        │       │     blocked_until│               │
-│     phone        │       │     created_at   │               │ N:1
-│     address      │       │     updated_at   │               ▼
-└──────────────────┘       └──────────────────┘       ┌──────────────────┐
-                                                       │      roles       │
-                                                       │  ──────────────  │
-                                                       │  PK id           │
-                                                       │     name         │
-                                                       │     description  │
-                                                       │     is_system    │
-                                                       │     active       │
-                                                       │     created_at   │
-                                                       └────────┬─────────┘
-                                                                │
-                                                                │ N:M
-                                                                ▼
-                                                       ┌──────────────────┐
-                                                       │roles_permissions │
-                                                       │  ──────────────  │
-                                                       │  PK role_id      │
-                                                       │  PK permission_id│
-                                                       │     created_at   │
-                                                       └────────┬─────────┘
-                                                                │
+│      users       │       │   users_roles    │       │      roles       │
+│  ──────────────  │──────►│  ──────────────  │──────►│  ──────────────  │
+│  PK id           │  N:M  │  PK user_id      │  N:M  │  PK id           │
+│  FK person_id    │       │  PK role_id      │       │     name         │
+│     username     │       │  FK assigned_by  │       │     description  │
+│     password_hash│       │     assigned_at  │       │     is_system    │
+│     area_id      │       │     expiration   │       │     active       │
+│     position_id  │       │     active       │       │     municipal_code│
+│  FK manager_id   │       │     municipal_code│      └────────┬─────────┘
+│     municipal_code│      └──────────────────┘               │
+│     status       │                                           │ N:M
+│     last_login   │                                           ▼
+│     login_attempts│                                  ┌──────────────────┐
+│     blocked_until│                                   │roles_permissions │
+│     preferences  │                                   │  ──────────────  │
+│  FK created_by   │                                   │  PK role_id      │
+│  FK updated_by   │                                   │  PK permission_id│
+│     created_at   │                                   │     status       │
+│     updated_at   │                                   │     municipal_code│
+│     version      │                                   └────────┬─────────┘
+└──────────────────┘                                            │
                                                                 │ N:1
                                                                 ▼
                                                        ┌──────────────────┐
@@ -284,6 +333,8 @@ src/main/java/edu/pe/vallegrande/AuthenticationService/
                                                        │     action       │
                                                        │     resource     │
                                                        │     description  │
+                                                       │     status       │
+                                                       │     municipal_code│
                                                        │     created_at   │
                                                        └──────────────────┘
 ```
@@ -294,61 +345,103 @@ src/main/java/edu/pe/vallegrande/AuthenticationService/
 
 Almacena las credenciales y estado de los usuarios del sistema.
 
-| Campo            | Tipo         | Descripción                         |
-| ---------------- | ------------ | ----------------------------------- |
-| `id`             | UUID         | Identificador único (PK)            |
-| `username`       | VARCHAR(50)  | Nombre de usuario único             |
-| `password_hash`  | VARCHAR(500) | Contraseña encriptada (BCrypt)      |
-| `person_id`      | UUID         | Referencia a persona (FK)           |
-| `status`         | VARCHAR(20)  | Estado: ACTIVE, INACTIVE, SUSPENDED |
-| `last_login`     | TIMESTAMP    | Última fecha de inicio de sesión    |
-| `login_attempts` | INTEGER      | Contador de intentos fallidos       |
-| `blocked_until`  | TIMESTAMP    | Fecha de desbloqueo automático      |
-| `created_at`     | TIMESTAMP    | Fecha de creación                   |
-| `updated_at`     | TIMESTAMP    | Fecha de última actualización       |
+| Campo               | Tipo         | Descripción                         |
+| ------------------- | ------------ | ----------------------------------- |
+| `id`                | UUID         | Identificador único (PK)            |
+| `username`          | VARCHAR(50)  | Nombre de usuario único             |
+| `password_hash`     | VARCHAR(500) | Contraseña encriptada (BCrypt)      |
+| `person_id`         | UUID         | Referencia a persona (FK)           |
+| `area_id`           | UUID         | Área organizacional (opcional)      |
+| `position_id`       | UUID         | Posición/cargo (opcional)           |
+| `direct_manager_id` | UUID         | Manager directo (FK a users)        |
+| `municipal_code`    | UUID         | Código de municipalidad             |
+| `status`            | VARCHAR(20)  | Estado: ACTIVE, INACTIVE, SUSPENDED |
+| `last_login`        | TIMESTAMP    | Última fecha de inicio de sesión    |
+| `login_attempts`    | INTEGER      | Contador de intentos fallidos       |
+| `blocked_until`     | TIMESTAMP    | Fecha de desbloqueo automático      |
+| `preferences`       | TEXT         | Preferencias del usuario (JSON)     |
+| `created_by`        | UUID         | Usuario que creó el registro        |
+| `created_at`        | TIMESTAMP    | Fecha de creación                   |
+| `updated_by`        | UUID         | Usuario que actualizó el registro   |
+| `updated_at`        | TIMESTAMP    | Fecha de última actualización       |
+| `version`           | INTEGER      | Control de concurrencia optimista   |
 
 #### 👤 persons
 
 Información personal de los usuarios.
 
-| Campo              | Tipo         | Descripción               |
-| ------------------ | ------------ | ------------------------- |
-| `id`               | UUID         | Identificador único (PK)  |
-| `document_type_id` | INTEGER      | Tipo de documento (FK)    |
-| `document_number`  | VARCHAR(20)  | Número de documento único |
-| `first_name`       | VARCHAR(100) | Primer nombre             |
-| `last_name`        | VARCHAR(100) | Apellidos                 |
-| `birth_date`       | DATE         | Fecha de nacimiento       |
-| `gender`           | CHAR(1)      | Género: M, F              |
-| `personal_email`   | VARCHAR(200) | Email personal            |
-| `personal_phone`   | VARCHAR(20)  | Teléfono personal         |
-| `address`          | TEXT         | Dirección                 |
+| Campo              | Tipo         | Descripción                     |
+| ------------------ | ------------ | ------------------------------- |
+| `id`               | UUID         | Identificador único (PK)        |
+| `document_type_id` | INTEGER      | Tipo de documento (FK externa)  |
+| `document_number`  | VARCHAR(20)  | Número de documento único       |
+| `person_type`      | CHAR(1)      | Tipo: N (Natural), J (Jurídica) |
+| `first_name`       | VARCHAR(100) | Primer nombre                   |
+| `last_name`        | VARCHAR(100) | Apellidos                       |
+| `middle_name`      | VARCHAR(100) | Segundo nombre (opcional)       |
+| `birth_date`       | DATE         | Fecha de nacimiento             |
+| `gender`           | CHAR(1)      | Género: M, F                    |
+| `personal_email`   | VARCHAR(200) | Email personal                  |
+| `personal_phone`   | VARCHAR(20)  | Teléfono personal               |
+| `work_phone`       | VARCHAR(20)  | Teléfono laboral                |
+| `address`          | TEXT         | Dirección                       |
+| `municipal_code`   | UUID         | Código de municipalidad         |
+| `status`           | BOOLEAN      | Estado activo/inactivo          |
+| `created_at`       | TIMESTAMP    | Fecha de creación               |
+| `updated_at`       | TIMESTAMP    | Fecha de actualización          |
 
 #### 🎭 roles
 
 Definición de roles del sistema.
 
-| Campo         | Tipo        | Descripción                            |
-| ------------- | ----------- | -------------------------------------- |
-| `id`          | UUID        | Identificador único (PK)               |
-| `name`        | VARCHAR(50) | Nombre del rol único                   |
-| `description` | TEXT        | Descripción del rol                    |
-| `is_system`   | BOOLEAN     | Si es rol del sistema (no modificable) |
-| `active`      | BOOLEAN     | Si el rol está activo                  |
-| `created_at`  | TIMESTAMP   | Fecha de creación                      |
+| Campo            | Tipo        | Descripción                            |
+| ---------------- | ----------- | -------------------------------------- |
+| `id`             | UUID        | Identificador único (PK)               |
+| `name`           | VARCHAR(50) | Nombre del rol único                   |
+| `description`    | TEXT        | Descripción del rol                    |
+| `is_system`      | BOOLEAN     | Si es rol del sistema (no modificable) |
+| `active`         | BOOLEAN     | Si el rol está activo                  |
+| `created_by`     | UUID        | Usuario que creó el rol                |
+| `municipal_code` | UUID        | Código de municipalidad                |
+| `created_at`     | TIMESTAMP   | Fecha de creación                      |
+
+**Roles del Sistema:**
+
+- `SUPER_ADMIN` - Acceso total a todas las funcionalidades
+- `ADMIN` - Gestiona usuarios, roles y personas
+- `USER_MANAGER` - Gestiona usuarios sin acceso a configuraciones
+- `VIEWER` - Acceso solo de lectura
 
 #### 🔑 permissions
 
 Permisos granulares del sistema.
 
-| Campo         | Tipo         | Descripción                   |
-| ------------- | ------------ | ----------------------------- |
-| `id`          | UUID         | Identificador único (PK)      |
-| `module`      | VARCHAR(50)  | Módulo del sistema            |
-| `action`      | VARCHAR(50)  | Acción: read, write, delete   |
-| `resource`    | VARCHAR(100) | Recurso específico (opcional) |
-| `description` | TEXT         | Descripción del permiso       |
-| `created_at`  | TIMESTAMP    | Fecha de creación             |
+| Campo            | Tipo         | Descripción                         |
+| ---------------- | ------------ | ----------------------------------- |
+| `id`             | UUID         | Identificador único (PK)            |
+| `module`         | VARCHAR(50)  | Módulo del sistema                  |
+| `action`         | VARCHAR(50)  | Acción: read, write, delete, manage |
+| `resource`       | VARCHAR(100) | Recurso específico (opcional)       |
+| `description`    | TEXT         | Descripción del permiso             |
+| `status`         | BOOLEAN      | Estado activo/inactivo              |
+| `created_by`     | UUID         | Usuario que creó el permiso         |
+| `municipal_code` | UUID         | Código de municipalidad             |
+| `created_at`     | TIMESTAMP    | Fecha de creación                   |
+
+**Módulos del Sistema:**
+
+- `users` - Gestión de usuarios
+- `persons` - Gestión de personas
+- `roles` - Gestión de roles
+- `permissions` - Gestión de permisos
+- `assignments` - Gestión de asignaciones
+
+**Acciones Disponibles:**
+
+- `read` - Lectura de datos
+- `write` - Creación y edición
+- `delete` - Eliminación
+- `manage` - Gestión avanzada
 
 #### 🔗 users_roles
 
@@ -362,28 +455,28 @@ Asignación de roles a usuarios.
 | `assigned_at`     | TIMESTAMP | Fecha de asignación            |
 | `expiration_date` | DATE      | Fecha de expiración (opcional) |
 | `active`          | BOOLEAN   | Si la asignación está activa   |
+| `municipal_code`  | UUID      | Código de municipalidad        |
 
 #### 🔗 roles_permissions
 
 Asignación de permisos a roles.
 
-| Campo           | Tipo      | Descripción             |
-| --------------- | --------- | ----------------------- |
-| `role_id`       | UUID      | ID del rol (PK, FK)     |
-| `permission_id` | UUID      | ID del permiso (PK, FK) |
-| `created_at`    | TIMESTAMP | Fecha de asignación     |
+| Campo            | Tipo      | Descripción             |
+| ---------------- | --------- | ----------------------- |
+| `role_id`        | UUID      | ID del rol (PK, FK)     |
+| `permission_id`  | UUID      | ID del permiso (PK, FK) |
+| `status`         | BOOLEAN   | Estado activo/inactivo  |
+| `municipal_code` | UUID      | Código de municipalidad |
+| `created_at`     | TIMESTAMP | Fecha de asignación     |
 
-#### 📄 document_types
+### 🔑 Campo Municipal Code
 
-Tipos de documentos de identidad.
+El campo `municipal_code` (UUID) está presente en todas las tablas y permite:
 
-| Campo         | Tipo        | Descripción                          |
-| ------------- | ----------- | ------------------------------------ |
-| `id`          | INTEGER     | Identificador único (PK)             |
-| `code`        | VARCHAR(5)  | Código del documento (DNI, CE, PASS) |
-| `description` | VARCHAR(50) | Descripción del tipo                 |
-| `length`      | INTEGER     | Longitud del documento               |
-| `active`      | BOOLEAN     | Si está activo                       |
+- **Multi-tenancy**: Soporte para múltiples municipalidades en la misma base de datos
+- **Aislamiento de datos**: Cada municipalidad solo accede a sus propios datos
+- **Escalabilidad**: Facilita la expansión a múltiples organizaciones
+- **Seguridad**: Previene acceso cruzado entre municipalidades
 
 ---
 
@@ -413,6 +506,15 @@ Tipos de documentos de identidad.
 | `PATCH`  | `/api/v1/users/{id}/suspend`        | Suspender usuario         | SUPER_ADMIN, ADMIN          |
 | `PATCH`  | `/api/v1/users/{id}/block`          | Bloquear usuario          | SUPER_ADMIN, ADMIN          |
 | `PATCH`  | `/api/v1/users/{id}/unblock`        | Desbloquear usuario       | SUPER_ADMIN, ADMIN          |
+
+**Parámetros de Filtro para GET /api/v1/users:**
+
+- `status` - Filtrar por estado (ACTIVE, INACTIVE, SUSPENDED)
+- `areaId` - Filtrar por área organizacional
+- `positionId` - Filtrar por posición/cargo
+- `managerId` - Filtrar por manager directo
+- `page` - Número de página (paginación)
+- `size` - Tamaño de página (paginación)
 
 ### 👥 Personas
 
@@ -456,85 +558,212 @@ Tipos de documentos de identidad.
 
 ### 🔗 Asignaciones
 
-| Método   | Endpoint                                                    | Descripción           | Roles              |
-| -------- | ----------------------------------------------------------- | --------------------- | ------------------ |
-| `GET`    | `/api/v1/users/{userId}/roles`                              | Roles de un usuario   | SUPER_ADMIN, ADMIN |
-| `POST`   | `/api/v1/users/{userId}/roles/{roleId}`                     | Asignar rol a usuario | SUPER_ADMIN, ADMIN |
-| `DELETE` | `/api/v1/users/{userId}/roles/{roleId}`                     | Quitar rol a usuario  | SUPER_ADMIN, ADMIN |
-| `GET`    | `/api/v1/roles/{roleId}/users`                              | Usuarios con un rol   | SUPER_ADMIN, ADMIN |
-| `GET`    | `/api/v1/roles/{roleId}/permissions`                        | Permisos de un rol    | SUPER_ADMIN, ADMIN |
-| `POST`   | `/api/v1/roles/{roleId}/permissions/{permissionId}`         | Asignar permiso a rol | SUPER_ADMIN        |
-| `DELETE` | `/api/v1/roles/{roleId}/permissions/{permissionId}`         | Quitar permiso a rol  | SUPER_ADMIN        |
-| `PATCH`  | `/api/v1/roles/{roleId}/permissions/{permissionId}/restore` | Restaurar permiso     | SUPER_ADMIN        |
-| `GET`    | `/api/v1/users/{userId}/effective-permissions`              | Permisos efectivos    | SUPER_ADMIN, ADMIN |
-
-### 📄 Tipos de Documento
-
-| Método | Endpoint                      | Descripción    | Auth    |
-| ------ | ----------------------------- | -------------- | ------- |
-| `GET`  | `/api/v1/document-types`      | Listar tipos   | Público |
-| `GET`  | `/api/v1/document-types/{id}` | Obtener por ID | Público |
+| Método   | Endpoint                                       | Descripción           | Roles              |
+| -------- | ---------------------------------------------- | --------------------- | ------------------ |
+| `GET`    | `/api/v1/users/{userId}/roles`                 | Roles de un usuario   | SUPER_ADMIN, ADMIN |
+| `POST`   | `/api/v1/users/{userId}/roles/{roleId}`        | Asignar rol a usuario | SUPER_ADMIN, ADMIN |
+| `DELETE` | `/api/v1/users/{userId}/roles/{roleId}`        | Quitar rol a usuario  | SUPER_ADMIN, ADMIN |
+| `GET`    | `/api/v1/roles/{roleId}/users`                 | Usuarios con un rol   | SUPER_ADMIN, ADMIN |
+| `GET`    | `/api/v1/roles/{roleId}/permissions`           | Permisos de un rol    | SUPER_ADMIN, ADMIN |
+| `POST`   | `/api/v1/roles/{roleId}/permissions/{permId}`  | Asignar permiso a rol | SUPER_ADMIN        |
+| `DELETE` | `/api/v1/roles/{roleId}/permissions/{permId}`  | Quitar permiso a rol  | SUPER_ADMIN        |
+| `GET`    | `/api/v1/users/{userId}/effective-permissions` | Permisos efectivos    | SUPER_ADMIN, ADMIN |
 
 ---
 
-## ⚙️ Configuración
+## 🚀 Instalación y Configuración
 
-### Variables de Entorno
+### Prerrequisitos
+
+- **Java 17** o superior ([Descargar](https://www.oracle.com/java/technologies/downloads/))
+- **Maven 3.9+** ([Descargar](https://maven.apache.org/download.cgi))
+- **PostgreSQL 15+** ([Descargar](https://www.postgresql.org/download/))
+- **Git** ([Descargar](https://git-scm.com/downloads))
+
+### Instalación Paso a Paso
+
+#### 1. Clonar el Repositorio
+
+```bash
+git clone https://github.com/tu-usuario/authentication-service.git
+cd authentication-service
+```
+
+#### 2. Configurar Base de Datos PostgreSQL
+
+```sql
+-- Conectarse a PostgreSQL
+psql -U postgres
+
+-- Crear base de datos
+CREATE DATABASE ms_authentication_service;
+
+-- Crear usuario (opcional)
+CREATE USER auth_user WITH PASSWORD 'tu_password_seguro';
+GRANT ALL PRIVILEGES ON DATABASE ms_authentication_service TO auth_user;
+
+-- Conectarse a la base de datos
+\c ms_authentication_service
+
+-- Ejecutar el esquema
+\i src/main/resources/Database/schema.sql
+
+-- Cargar datos iniciales
+\i src/main/resources/Database/data.sql
+```
+
+#### 3. Configurar Variables de Entorno
+
+Crear archivo `.env` en la raíz del proyecto:
 
 ```bash
 # Base de Datos
-DATABASE_URL=r2dbc:postgresql://host:port/database?sslmode=require&connectTimeout=30000
-DB_USERNAME=your_username
-DB_PASSWORD=your_password
+DATABASE_URL=r2dbc:postgresql://localhost:5432/ms_authentication_service
+DB_USERNAME=auth_user
+DB_PASSWORD=tu_password_seguro
 
-# JWT Security
-JWT_SECRET=your-256-bit-secret-key-minimum
-JWT_EXPIRATION=3600000          # 1 hora en milisegundos
-JWT_REFRESH_EXPIRATION=86400000 # 24 horas en milisegundos
+# JWT Security (IMPORTANTE: Cambiar en producción)
+JWT_SECRET=tu-clave-secreta-minimo-256-bits-cambiar-en-produccion-12345678
+JWT_EXPIRATION=3600000
+JWT_REFRESH_EXPIRATION=86400000
 
 # Servidor
 PORT=5002
-SPRING_PROFILES_ACTIVE=production
+SPRING_PROFILES_ACTIVE=dev
 ```
 
-### application.yml
+**Nota de Seguridad:** Nunca subas el archivo `.env` al repositorio. Agrégalo a `.gitignore`.
+
+#### 4. Compilar el Proyecto
+
+```bash
+# Limpiar y compilar
+mvn clean install
+
+# O sin ejecutar tests
+mvn clean install -DskipTests
+```
+
+#### 5. Ejecutar la Aplicación
+
+```bash
+# Opción 1: Con Maven
+mvn spring-boot:run
+
+# Opción 2: Con Java
+java -jar target/AuthenticationService-0.0.1-SNAPSHOT.jar
+
+# Opción 3: Con variables de entorno específicas
+java -DDATABASE_URL=r2dbc:postgresql://localhost:5432/ms_authentication_service \
+     -DDB_USERNAME=auth_user \
+     -DDB_PASSWORD=tu_password \
+     -DJWT_SECRET=tu-clave-secreta \
+     -jar target/AuthenticationService-0.0.1-SNAPSHOT.jar
+```
+
+#### 6. Verificar la Instalación
+
+```bash
+# Health check
+curl http://localhost:5002/actuator/health
+
+# Respuesta esperada:
+# {"status":"UP"}
+
+# Acceder a Swagger UI
+# Abrir en navegador: http://localhost:5002/swagger-ui.html
+```
+
+### Instalación con Docker
+
+#### Dockerfile
+
+```dockerfile
+FROM eclipse-temurin:17-jdk-alpine
+WORKDIR /app
+COPY target/AuthenticationService-0.0.1-SNAPSHOT.jar app.jar
+EXPOSE 5002
+ENTRYPOINT ["java", "-jar", "app.jar"]
+```
+
+#### docker-compose.yml
 
 ```yaml
-server:
-  port: ${PORT:5002}
+version: '3.8'
 
-spring:
-  application:
-    name: AuthenticationService
-  
-  r2dbc:
-    url: ${DATABASE_URL}
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
-    pool:
-      initial-size: 1
-      max-size: 10
-      max-idle-time: 5m
-      max-acquire-time: 30s
-      validation-query: SELECT 1
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: auth-postgres
+    environment:
+      POSTGRES_DB: ms_authentication_service
+      POSTGRES_USER: auth_user
+      POSTGRES_PASSWORD: auth_password
+       |
 
-jwt:
-  secret: ${JWT_SECRET}
-  expiration: ${JWT_EXPIRATION:3600000}
-  refresh-expiration: ${JWT_REFRESH_EXPIRATION:86400000}
+❌      |           | dev   d)     dev/prong (rfil de SpriE`  | PeCTIV_ANG_PROFILES `SPRI |
+|     | ❌                | 5002            l servidor  | Puerto de                  T`  
+| `POR❌        |   |   0      8640000   | (ms)efreshción rpiraTiempo exRATION`  | EXPIESH_ `JWT_REFR    |
+|   | ❌            3600000ken (ms)  | piración to de ex    | TiempoON`      TIRA `JWT_EXPI   |
+|   ✅        |       -       bits)|56a JWT (2 parve secreta       | Cla    ET`   | `JWT_SECR       |
+ | ✅                    | -   datos ase deaseña de b    | Contr       WORD`  `DB_PASS    |
+| ✅     |                | -   atos       e base de duario d    | Us  E`        `DB_USERNAM  |
+| | ✅              -            |       C  onexión R2DBRL de c   | U       E_URL`  `DATABAS|
+| --------- --------- |  ---------- |-------------------------- | --------------------------o |
+| ---o | Requeridr por Defect | Valo                 ipción    | Descr           le       riab
+| Vaorno
+s de Entable
 
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health,info,metrics
+### Variguración ⚙️ Confi--
 
-logging:
-  level:
-    root: INFO
-    edu.pe.vallegrande.AuthenticationService: DEBUG
-  file:
-    name: logs/authentication-service.log
-    max-size: 10MB
-    max-history: 30
+##```
+
+-n -v
+compose dowes
+docker-menlú voy eliminar# Detener 
+own
+er-compose dener
+dockce
+
+# Deth-servi autgs -fose lomp
+docker-co# Ver logsp -d
+
+se u-compoockerr
+dta y ejecuirConstru
+# ``bash
+`ker
+on Doc Ejecutar c
 ```
+
+####ger: brid
+    drivek:etwor auth-n
+ 
+networks:data:
+es_
+  postgrumes:
+volrk
+th-netwo
+      - auetworks:   n postgres
+  -   
+  _on:    depends:5002"
+5002
+      - "s:rt2
+    poT: 500 POR
+     000TION: 86400FRESH_EXPIRA    JWT_RE00
+  36000ION:  JWT_EXPIRAT    ion
+ produccr-en--bits-cambia256nimo-secreta-mi tu-clave-WT_SECRET:      J
+rdauth_passwoB_PASSWORD: r
+      Dh_useut_USERNAME: ace
+      DBvication_serthenti5432/ms_aus:://postgrepostgresql r2dbc:SE_URL:ABAATt:
+      Donmen
+    envirerviceme: auth-sainer_na
+    cont build: .rvice:
+   th-se
+  autwork
+- auth-ne     tworks:
+     ned
+t-initdb.oinentryp:/docker-atabaseurces/Din/reso ./src/maata
+      -sql/d/postgrea:/var/libates_dpostgr      - volumes:
+
+    2""5432:543     -   ports:
+ 
