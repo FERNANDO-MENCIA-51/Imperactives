@@ -1,24 +1,27 @@
 package edu.pe.vallegrande.AuthenticationService.service.impl;
 
-import edu.pe.vallegrande.AuthenticationService.dto.UserRequestDto;
+import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import edu.pe.vallegrande.AuthenticationService.dto.UserCreateRequestDto;
 import edu.pe.vallegrande.AuthenticationService.dto.UserResponseDto;
-import edu.pe.vallegrande.AuthenticationService.exception.ResourceNotFoundException;
+import edu.pe.vallegrande.AuthenticationService.dto.UserUpdateRequestDto;
 import edu.pe.vallegrande.AuthenticationService.exception.DuplicateResourceException;
+import edu.pe.vallegrande.AuthenticationService.exception.ResourceNotFoundException;
 import edu.pe.vallegrande.AuthenticationService.model.User;
 import edu.pe.vallegrande.AuthenticationService.repository.UserRepository;
 import edu.pe.vallegrande.AuthenticationService.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
-
-import java.time.LocalDateTime;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.core.type.TypeReference;
 
 /**
  * Implementación del servicio para la gestión de usuarios
@@ -33,14 +36,14 @@ public class UserServiceImpl implements UserService {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Override
-    public Mono<UserResponseDto> createUser(UserRequestDto userRequestDto) {
-        log.info("Creando nuevo usuario: {}", userRequestDto.getUsername());
+    public Mono<UserResponseDto> createUser(UserCreateRequestDto userCreateRequestDto) {
+        log.info("Creando nuevo usuario: {}", userCreateRequestDto.getUsername());
 
-        return userRepository.existsByUsername(userRequestDto.getUsername())
+        return userRepository.existsByUsername(userCreateRequestDto.getUsername())
                 .flatMap(exists -> {
                     if (exists) {
                         return Mono.error(new DuplicateResourceException(
-                                "Ya existe un usuario con el username: " + userRequestDto.getUsername()));
+                                "Ya existe un usuario con el username: " + userCreateRequestDto.getUsername()));
                     }
                     return Mono.just(exists);
                 })
@@ -54,17 +57,18 @@ public class UserServiceImpl implements UserService {
                     UUID municipalCode = tuple.getT2();
 
                     // Convertir Map a String para almacenar en la base de datos
-                    String preferencesAsString = convertMapToString(userRequestDto.getPreferences());
+                    String preferencesAsString = convertMapToString(userCreateRequestDto.getPreferences());
 
                     User user = User.builder()
-                            .username(userRequestDto.getUsername())
-                            .passwordHash(hashPassword(userRequestDto.getPassword()))
-                            .personId(userRequestDto.getPersonId())
-                            .areaId(userRequestDto.getAreaId())
-                            .positionId(userRequestDto.getPositionId())
-                            .directManagerId(userRequestDto.getDirectManagerId())
+                            .username(userCreateRequestDto.getUsername())
+                            .passwordHash(hashPassword(userCreateRequestDto.getPassword()))
+                            .personId(userCreateRequestDto.getPersonId())
+                            .areaId(userCreateRequestDto.getAreaId())
+                            .positionId(userCreateRequestDto.getPositionId())
+                            .directManagerId(userCreateRequestDto.getDirectManagerId())
                             .municipalCode(municipalCode) // ✅ Automático del usuario logueado
-                            .status(userRequestDto.getStatus() != null ? userRequestDto.getStatus() : "ACTIVE")
+                            .status(userCreateRequestDto.getStatus() != null ? userCreateRequestDto.getStatus()
+                                    : "ACTIVE")
                             .loginAttempts(0)
                             .preferences(preferencesAsString)
                             .createdBy(currentUserId) // ✅ Automático del usuario logueado
@@ -123,20 +127,27 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public Mono<UserResponseDto> updateUser(UUID id, UserRequestDto userRequestDto) {
+    public Mono<UserResponseDto> updateUser(UUID id, UserUpdateRequestDto userUpdateRequestDto) {
         log.info("Actualizando usuario con ID: {}", id);
+        log.debug("Datos recibidos: username={}, personId={}, areaId={}, positionId={}, directManagerId={}, status={}",
+                userUpdateRequestDto.getUsername(),
+                userUpdateRequestDto.getPersonId(),
+                userUpdateRequestDto.getAreaId(),
+                userUpdateRequestDto.getPositionId(),
+                userUpdateRequestDto.getDirectManagerId(),
+                userUpdateRequestDto.getStatus());
 
         return userRepository.findById(id)
                 .switchIfEmpty(Mono.error(new ResourceNotFoundException("Usuario no encontrado con ID: " + id)))
                 .flatMap(existingUser -> {
                     // Verificar si el username ya existe en otro usuario
-                    if (!existingUser.getUsername().equals(userRequestDto.getUsername())) {
-                        return userRepository.existsByUsernameAndIdNot(userRequestDto.getUsername(), id)
+                    if (!existingUser.getUsername().equals(userUpdateRequestDto.getUsername())) {
+                        return userRepository.existsByUsernameAndIdNot(userUpdateRequestDto.getUsername(), id)
                                 .flatMap(exists -> {
                                     if (exists) {
                                         return Mono.error(
                                                 new DuplicateResourceException("Ya existe un usuario con el username: "
-                                                        + userRequestDto.getUsername()));
+                                                        + userUpdateRequestDto.getUsername()));
                                     }
                                     return Mono.just(existingUser);
                                 });
@@ -144,45 +155,62 @@ public class UserServiceImpl implements UserService {
                     return Mono.just(existingUser);
                 })
                 .flatMap(existingUser -> edu.pe.vallegrande.AuthenticationService.util.SecurityUtils.getCurrentUserId()
-                        .defaultIfEmpty(existingUser.getUpdatedBy()) // Fallback al anterior si no hay contexto
+                        .defaultIfEmpty(existingUser.getUpdatedBy() != null ? existingUser.getUpdatedBy()
+                                : UUID.fromString("00000000-0000-0000-0000-000000000000")) // Fallback seguro
                         .map(currentUserId -> {
                             // Convertir Map a String para almacenar en la base de datos
-                            String preferencesAsString = userRequestDto.getPreferences() != null
-                                    ? convertMapToString(userRequestDto.getPreferences())
+                            String preferencesAsString = userUpdateRequestDto.getPreferences() != null
+                                    ? convertMapToString(userUpdateRequestDto.getPreferences())
                                     : existingUser.getPreferences();
+
+                            // Validar campos obligatorios
+                            if (userUpdateRequestDto.getUsername() == null
+                                    || userUpdateRequestDto.getUsername().trim().isEmpty()) {
+                                throw new IllegalArgumentException("El username es obligatorio");
+                            }
+                            if (userUpdateRequestDto.getPersonId() == null) {
+                                throw new IllegalArgumentException("El personId es obligatorio");
+                            }
 
                             User updatedUser = User.builder()
                                     .id(existingUser.getId())
-                                    .username(userRequestDto.getUsername())
+                                    .username(userUpdateRequestDto.getUsername().trim())
                                     .passwordHash(
-                                            userRequestDto.getPassword() != null
-                                                    ? hashPassword(userRequestDto.getPassword())
-                                                    : existingUser.getPasswordHash())
-                                    .personId(userRequestDto.getPersonId() != null ? userRequestDto.getPersonId()
-                                            : existingUser.getPersonId())
-                                    .areaId(userRequestDto.getAreaId() != null ? userRequestDto.getAreaId()
-                                            : existingUser.getAreaId())
-                                    .positionId(userRequestDto.getPositionId() != null ? userRequestDto.getPositionId()
-                                            : existingUser.getPositionId())
-                                    .directManagerId(userRequestDto.getDirectManagerId())
+                                            userUpdateRequestDto.getPassword() != null
+                                                    && !userUpdateRequestDto.getPassword().trim().isEmpty()
+                                                            ? hashPassword(userUpdateRequestDto.getPassword())
+                                                            : existingUser.getPasswordHash())
+                                    .personId(userUpdateRequestDto.getPersonId())
+                                    .areaId(userUpdateRequestDto.getAreaId())
+                                    .positionId(userUpdateRequestDto.getPositionId())
+                                    .directManagerId(userUpdateRequestDto.getDirectManagerId())
                                     .municipalCode(existingUser.getMunicipalCode()) // ✅ Mantener el original
-                                    .status(userRequestDto.getStatus() != null ? userRequestDto.getStatus()
+                                    .status(userUpdateRequestDto.getStatus() != null ? userUpdateRequestDto.getStatus()
                                             : existingUser.getStatus())
                                     .lastLogin(existingUser.getLastLogin())
-                                    .loginAttempts(existingUser.getLoginAttempts())
+                                    .loginAttempts(
+                                            existingUser.getLoginAttempts() != null ? existingUser.getLoginAttempts()
+                                                    : 0)
                                     .blockedUntil(existingUser.getBlockedUntil())
-                                    .preferences(preferencesAsString)
+                                    .preferences(preferencesAsString != null ? preferencesAsString : "{}")
                                     .createdBy(existingUser.getCreatedBy())
                                     .createdAt(existingUser.getCreatedAt())
                                     .updatedBy(currentUserId) // ✅ Automático del usuario logueado
                                     .updatedAt(LocalDateTime.now())
-                                    .version(existingUser.getVersion() + 1)
+                                    .version(existingUser.getVersion() != null ? existingUser.getVersion() + 1 : 1)
                                     .build();
 
                             return updatedUser;
                         }))
                 .flatMap(userRepository::save)
-                .map(this::mapToResponseDto);
+                .map(this::mapToResponseDto)
+                .doOnSuccess(user -> log.info("Usuario actualizado exitosamente: {}", user.getUsername()))
+                .doOnError(error -> {
+                    log.error("Error al actualizar usuario con ID {}: {}", id, error.getMessage(), error);
+                    if (error instanceof NullPointerException) {
+                        log.error("NullPointerException detectado - Stack trace:", error);
+                    }
+                });
     }
 
     @Override
