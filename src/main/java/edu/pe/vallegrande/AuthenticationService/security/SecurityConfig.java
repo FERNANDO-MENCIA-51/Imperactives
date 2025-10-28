@@ -1,6 +1,5 @@
 package edu.pe.vallegrande.AuthenticationService.security;
 
-import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -13,6 +12,8 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.server.SecurityWebFilterChain;
 import org.springframework.security.web.server.authentication.HttpStatusServerEntryPoint;
+
+import lombok.RequiredArgsConstructor;
 
 /**
  * Configuración de seguridad para el microservicio
@@ -43,8 +44,19 @@ public class SecurityConfig {
 
                         // Endpoints públicos (sin autenticación)
                         .pathMatchers("/api/v1/auth/login", "/api/v1/auth/refresh").permitAll()
-                        .pathMatchers("/swagger-ui/**", "/webjars/**", "/v3/api-docs/**", "/api-docs/**").permitAll()
-                        .pathMatchers("/actuator/health").permitAll()
+                        
+                        // Swagger/OpenAPI - PÚBLICO
+                        .pathMatchers(
+                            "/swagger-ui.html",
+                            "/swagger-ui/**",
+                            "/v3/api-docs/**",
+                            "/api-docs/**",
+                            "/webjars/**",
+                            "/swagger-resources/**"
+                        ).permitAll()
+                        
+                        // Actuator
+                        .pathMatchers("/actuator/health", "/actuator/info").permitAll()
 
                         // Endpoints de Document Types - Público (lectura)
                         .pathMatchers(HttpMethod.GET, "/api/v1/document-types/**").permitAll()
