@@ -1,13 +1,13 @@
 package edu.pe.vallegrande.AuthenticationService.dto;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.UUID;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.UUID;
 
 /**
  * DTO para las respuestas de personas
@@ -17,14 +17,13 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 public class PersonResponseDto {
-    
+
     private UUID id;
     private Integer documentTypeId;
     private String documentNumber;
     private String personType; // N = Natural, J = Jurídica
     private String firstName;
     private String lastName;
-    private String middleName;
     private String fullName; // Nombre completo
     private LocalDate birthDate;
     private Integer age; // Edad

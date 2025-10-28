@@ -7,13 +7,13 @@
 -- =====================================================
 -- PERSONS (Personas)
 -- =====================================================
-INSERT INTO persons (id, document_type_id, document_number, person_type, first_name, last_name, middle_name, birth_date, gender, personal_phone, work_phone, personal_email, address, municipal_code, status, created_at, updated_at) VALUES
-('40a5c2fa-ab64-4a6e-8335-2a136ebeed1a', 1, '76451238', 'N', 'Daniel', 'Gonzales', 'Alberto', '1985-03-15', 'M', '987654321', '014567890', 'dgonzales@example.com', 'Av. Principal 123, Lima', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', true, NOW(), NOW()),
-('77983d85-9aa9-48b2-ac62-fdabb4e8c155', 1, '48231567', 'N', 'María', 'Quispe', 'Elena', '1990-07-22', 'F', '987654322', '014567891', 'mquispe@example.com', 'Jr. Los Olivos 456, Lima', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', true, NOW(), NOW()),
-('cc891043-8cb7-42ec-b7e9-2c4cf28fa70a', 1, '75643218', 'N', 'Carlos', 'Rojas', 'Manuel', '1992-11-10', 'M', '987654323', '014567892', 'crojas@example.com', 'Av. Los Pinos 789, Lima', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', true, NOW(), NOW()),
-('ebf7496e-8521-41dc-aad2-2f4cdbead4f9', 1, '47583920', 'N', 'Lucía', 'Chávez', 'Patricia', '1988-05-18', 'F', '987654324', '014567893', 'lchavez@example.com', 'Calle Las Flores 321, Lima', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', true, NOW(), NOW()),
-('2489176a-4078-4674-861e-48265c92f1f3', 1, '40123589', 'N', 'Jorge', 'Ramírez', 'Luis', '1987-09-25', 'M', '987654325', '014567894', 'jramirez@example.com', 'Av. Industrial 654, Lima', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', true, NOW(), NOW()),
-('41ce7552-34b3-4d6c-8b64-44bbafd82fd6', 1, '42319876', 'N', 'Elena', 'Flores', 'Rosa', '1991-12-08', 'F', '987654326', '014567895', 'eflores@example.com', 'Jr. Comercio 987, Lima', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', true, NOW(), NOW());
+INSERT INTO persons (id, document_type_id, document_number, person_type, first_name, last_name, birth_date, gender, personal_phone, work_phone, personal_email, address, municipal_code, status, created_at, updated_at) VALUES
+('40a5c2fa-ab64-4a6e-8335-2a136ebeed1a', 1, '76451238', 'N', 'Daniel', 'Gonzales', '1985-03-15', 'M', '987654321', '014567890', 'dgonzales@example.com', 'Av. Principal 123, Lima', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', true, NOW(), NOW()),
+('77983d85-9aa9-48b2-ac62-fdabb4e8c155', 1, '48231567', 'N', 'María', 'Quispe', '1990-07-22', 'F', '987654322', '014567891', 'mquispe@example.com', 'Jr. Los Olivos 456, Lima', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', true, NOW(), NOW()),
+('cc891043-8cb7-42ec-b7e9-2c4cf28fa70a', 1, '75643218', 'N', 'Carlos', 'Rojas', '1992-11-10', 'M', '987654323', '014567892', 'crojas@example.com', 'Av. Los Pinos 789, Lima', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', true, NOW(), NOW()),
+('ebf7496e-8521-41dc-aad2-2f4cdbead4f9', 1, '47583920', 'N', 'Lucía', 'Chávez', '1988-05-18', 'F', '987654324', '014567893', 'lchavez@example.com', 'Calle Las Flores 321, Lima', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', true, NOW(), NOW()),
+('2489176a-4078-4674-861e-48265c92f1f3', 1, '40123589', 'N', 'Jorge', 'Ramírez', '1987-09-25', 'M', '987654325', '014567894', 'jramirez@example.com', 'Av. Industrial 654, Lima', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', true, NOW(), NOW()),
+('41ce7552-34b3-4d6c-8b64-44bbafd82fd6', 1, '42319876', 'N', 'Elena', 'Flores', '1991-12-08', 'F', '987654326', '014567895', 'eflores@example.com', 'Jr. Comercio 987, Lima', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', true, NOW(), NOW());
 
 -- =====================================================
 -- USERS (Usuarios)

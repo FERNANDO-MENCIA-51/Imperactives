@@ -1,13 +1,18 @@
 package edu.pe.vallegrande.AuthenticationService.dto;
 
+import java.time.LocalDate;
+
 import edu.pe.vallegrande.AuthenticationService.dto.validation.MinimumAge;
-import jakarta.validation.constraints.*;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Past;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.time.LocalDate;
 
 /**
  * DTO para las solicitudes de creación y actualización de personas
@@ -36,9 +41,6 @@ public class PersonRequestDto {
     @NotBlank(message = "El apellido es obligatorio")
     @Size(min = 2, max = 100, message = "El apellido debe tener entre 2 y 100 caracteres")
     private String lastName;
-
-    @Size(max = 100, message = "El segundo nombre no puede exceder 100 caracteres")
-    private String middleName;
 
     @NotNull(message = "La fecha de nacimiento es obligatoria")
     @Past(message = "La fecha de nacimiento debe ser en el pasado")

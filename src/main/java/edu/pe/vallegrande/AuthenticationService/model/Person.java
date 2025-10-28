@@ -1,16 +1,17 @@
 package edu.pe.vallegrande.AuthenticationService.model;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.UUID;
+
 import org.springframework.data.annotation.Id;
 import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.UUID;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 /**
  * Entidad Person para el sistema de autenticación
@@ -22,56 +23,53 @@ import java.util.UUID;
 @AllArgsConstructor
 @Table("persons")
 public class Person {
-    
+
     @Id
     @Column("id")
     private UUID id;
-    
+
     @Column("document_type_id")
     private Integer documentTypeId;
-    
+
     @Column("document_number")
     private String documentNumber;
-    
+
     @Column("person_type")
     private String personType; // N = Natural, J = Jurídica
-    
+
     @Column("first_name")
     private String firstName;
-    
+
     @Column("last_name")
     private String lastName;
-    
-    @Column("middle_name")
-    private String middleName;
-    
+
     @Column("birth_date")
     private LocalDate birthDate;
-    
+
     @Column("gender")
     private String gender; // M, F
-    
+
     @Column("personal_phone")
     private String personalPhone;
-    
+
     @Column("work_phone")
     private String workPhone;
-    
+
     @Column("personal_email")
     private String personalEmail;
-    
+
     @Column("address")
     private String address;
-    
+
     @Column("municipal_code")
     private UUID municipalCode;
-    
+
     @Column("status")
     private Boolean status;
-    
+
     @Column("created_at")
     private LocalDateTime createdAt;
-    
+
     @Column("updated_at")
     private LocalDateTime updatedAt;
 }

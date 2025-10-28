@@ -1,22 +1,23 @@
 package edu.pe.vallegrande.AuthenticationService.service.impl;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.Period;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+
 import edu.pe.vallegrande.AuthenticationService.dto.PersonRequestDto;
 import edu.pe.vallegrande.AuthenticationService.dto.PersonResponseDto;
-import edu.pe.vallegrande.AuthenticationService.exception.ResourceNotFoundException;
 import edu.pe.vallegrande.AuthenticationService.exception.DuplicateResourceException;
+import edu.pe.vallegrande.AuthenticationService.exception.ResourceNotFoundException;
 import edu.pe.vallegrande.AuthenticationService.model.Person;
 import edu.pe.vallegrande.AuthenticationService.repository.PersonRepository;
 import edu.pe.vallegrande.AuthenticationService.service.PersonService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
-
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.Period;
-import java.util.UUID;
 
 /**
  * Implementación del servicio para la gestión de personas
@@ -33,8 +34,8 @@ public class PersonServiceImpl implements PersonService {
         log.info("Creando nueva persona: {} {}", personRequestDto.getFirstName(), personRequestDto.getLastName());
 
         return personRepository.existsByDocumentTypeIdAndDocumentNumber(
-                        personRequestDto.getDocumentTypeId(),
-                        personRequestDto.getDocumentNumber())
+                personRequestDto.getDocumentTypeId(),
+                personRequestDto.getDocumentNumber())
                 .flatMap(exists -> {
                     if (exists) {
                         return Mono.error(new DuplicateResourceException(
@@ -167,7 +168,6 @@ public class PersonServiceImpl implements PersonService {
                             .personType(personRequestDto.getPersonType())
                             .firstName(personRequestDto.getFirstName())
                             .lastName(personRequestDto.getLastName())
-                            .middleName(personRequestDto.getMiddleName())
                             .birthDate(personRequestDto.getBirthDate())
                             .gender(personRequestDto.getGender())
                             .personalPhone(personRequestDto.getPersonalPhone())
@@ -235,7 +235,6 @@ public class PersonServiceImpl implements PersonService {
                         .personType(dto.getPersonType())
                         .firstName(dto.getFirstName())
                         .lastName(dto.getLastName())
-                        .middleName(dto.getMiddleName())
                         .birthDate(dto.getBirthDate())
                         .gender(dto.getGender())
                         .personalPhone(dto.getPersonalPhone())
@@ -260,7 +259,6 @@ public class PersonServiceImpl implements PersonService {
                 .personType(person.getPersonType())
                 .firstName(person.getFirstName())
                 .lastName(person.getLastName())
-                .middleName(person.getMiddleName())
                 .fullName(buildFullName(person))
                 .birthDate(person.getBirthDate())
                 .age(calculateAge(person.getBirthDate()))
@@ -280,15 +278,7 @@ public class PersonServiceImpl implements PersonService {
      * Construir nombre completo
      */
     private String buildFullName(Person person) {
-        StringBuilder fullName = new StringBuilder();
-        fullName.append(person.getFirstName());
-
-        if (person.getMiddleName() != null && !person.getMiddleName().trim().isEmpty()) {
-            fullName.append(" ").append(person.getMiddleName());
-        }
-
-        fullName.append(" ").append(person.getLastName());
-        return fullName.toString();
+        return person.getFirstName() + " " + person.getLastName();
     }
 
     /**

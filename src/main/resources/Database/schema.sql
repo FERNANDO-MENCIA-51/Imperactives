@@ -46,7 +46,6 @@ CREATE TABLE persons (
     person_type CHAR(1) NOT NULL,
     first_name VARCHAR(100) NOT NULL,
     last_name VARCHAR(100) NOT NULL,
-    middle_name VARCHAR(100),
     birth_date DATE,
     gender CHAR(1),
     personal_phone VARCHAR(20),
