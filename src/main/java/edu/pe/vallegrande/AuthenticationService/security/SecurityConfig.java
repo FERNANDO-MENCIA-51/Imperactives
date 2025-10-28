@@ -54,9 +54,6 @@ public class SecurityConfig {
                             "/webjars/**",
                             "/swagger-resources/**"
                         ).permitAll()
-                        
-                        // Actuator
-                        .pathMatchers("/actuator/health", "/actuator/info").permitAll()
 
                         // Endpoints de Document Types - Público (lectura)
                         .pathMatchers(HttpMethod.GET, "/api/v1/document-types/**").permitAll()
