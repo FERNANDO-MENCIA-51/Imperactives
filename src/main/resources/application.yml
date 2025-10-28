@@ -37,16 +37,6 @@ jwt:
   expiration: ${JWT_EXPIRATION:3600000} # 1 hora en milisegundos
   refresh-expiration: ${JWT_REFRESH_EXPIRATION:86400000} # 24 horas
 
-# Configuración de Actuator
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health,info,metrics
-  endpoint:
-    health:
-      show-details: always
-
 # Configuración de SpringDoc OpenAPI (Swagger)
 springdoc:
   api-docs:
@@ -60,7 +50,7 @@ springdoc:
     tags-sorter: alpha
     display-request-duration: true
     doc-expansion: none
-  show-actuator: true
+  show-actuator: false
 
 # Configuración de logging
 logging:
