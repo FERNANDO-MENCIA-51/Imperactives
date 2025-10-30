@@ -48,9 +48,9 @@ public class UserServiceImpl implements UserService {
                     return Mono.just(exists);
                 })
                 .then(Mono.zip(
-                        edu.pe.vallegrande.AuthenticationService.util.SecurityUtils.getCurrentUserId()
+                        edu.pe.vallegrande.AuthenticationService.security.SecurityUtils.getCurrentUserId()
                                 .defaultIfEmpty(UUID.fromString("00000000-0000-0000-0000-000000000000")),
-                        edu.pe.vallegrande.AuthenticationService.util.SecurityUtils.getCurrentUserMunicipalCode()
+                        edu.pe.vallegrande.AuthenticationService.security.SecurityUtils.getCurrentUserMunicipalCode()
                                 .defaultIfEmpty(UUID.fromString("00000000-0000-0000-0000-000000000000"))))
                 .map(tuple -> {
                     UUID currentUserId = tuple.getT1();
@@ -154,7 +154,8 @@ public class UserServiceImpl implements UserService {
                     }
                     return Mono.just(existingUser);
                 })
-                .flatMap(existingUser -> edu.pe.vallegrande.AuthenticationService.util.SecurityUtils.getCurrentUserId()
+                .flatMap(existingUser -> edu.pe.vallegrande.AuthenticationService.security.SecurityUtils
+                        .getCurrentUserId()
                         .defaultIfEmpty(existingUser.getUpdatedBy() != null ? existingUser.getUpdatedBy()
                                 : UUID.fromString("00000000-0000-0000-0000-000000000000")) // Fallback seguro
                         .map(currentUserId -> {

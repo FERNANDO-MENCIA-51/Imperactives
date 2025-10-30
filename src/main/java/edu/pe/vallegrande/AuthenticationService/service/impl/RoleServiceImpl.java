@@ -1,20 +1,21 @@
 package edu.pe.vallegrande.AuthenticationService.service.impl;
 
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+
 import edu.pe.vallegrande.AuthenticationService.dto.RoleRequestDto;
 import edu.pe.vallegrande.AuthenticationService.dto.RoleResponseDto;
-import edu.pe.vallegrande.AuthenticationService.exception.ResourceNotFoundException;
 import edu.pe.vallegrande.AuthenticationService.exception.DuplicateResourceException;
+import edu.pe.vallegrande.AuthenticationService.exception.ResourceNotFoundException;
 import edu.pe.vallegrande.AuthenticationService.model.Role;
 import edu.pe.vallegrande.AuthenticationService.repository.RoleRepository;
 import edu.pe.vallegrande.AuthenticationService.service.RoleService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
-
-import java.time.LocalDateTime;
-import java.util.UUID;
 
 /**
  * Implementación del servicio para la gestión de roles
@@ -23,47 +24,48 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 public class RoleServiceImpl implements RoleService {
-    
+
     private final RoleRepository roleRepository;
-    
+
     @Override
     public Mono<RoleResponseDto> createRole(RoleRequestDto roleRequestDto) {
         log.info("Creando nuevo rol: {}", roleRequestDto.getName());
-        
+
         return roleRepository.existsByName(roleRequestDto.getName())
                 .flatMap(exists -> {
                     if (exists) {
-                        return Mono.error(new DuplicateResourceException("Ya existe un rol con el nombre: " + roleRequestDto.getName()));
+                        return Mono.error(new DuplicateResourceException(
+                                "Ya existe un rol con el nombre: " + roleRequestDto.getName()));
                     }
                     return Mono.just(exists);
                 })
-                .then(edu.pe.vallegrande.AuthenticationService.util.SecurityUtils.getCurrentUserId())
-                .flatMap(currentUserId -> 
-                    edu.pe.vallegrande.AuthenticationService.util.SecurityUtils.getCurrentUserMunicipalCode()
+                .then(edu.pe.vallegrande.AuthenticationService.security.SecurityUtils.getCurrentUserId())
+                .flatMap(currentUserId -> edu.pe.vallegrande.AuthenticationService.security.SecurityUtils
+                        .getCurrentUserMunicipalCode()
                         .map(municipalCode -> {
                             Role role = Role.builder()
                                     .name(roleRequestDto.getName())
                                     .description(roleRequestDto.getDescription())
-                                    .isSystem(roleRequestDto.getIsSystem() != null ? roleRequestDto.getIsSystem() : false)
+                                    .isSystem(
+                                            roleRequestDto.getIsSystem() != null ? roleRequestDto.getIsSystem() : false)
                                     .active(roleRequestDto.getActive() != null ? roleRequestDto.getActive() : true)
                                     .createdAt(LocalDateTime.now())
                                     .createdBy(currentUserId) // ✅ Automático
                                     .municipalCode(municipalCode) // ✅ Automático
                                     .build();
-                            
+
                             return role;
-                        })
-                )
+                        }))
                 .flatMap(roleRepository::save)
                 .map(this::mapToResponseDto)
                 .doOnSuccess(role -> log.info("Rol creado exitosamente: {}", role.getName()))
                 .doOnError(error -> log.error("Error al crear rol: {}", error.getMessage()));
     }
-    
+
     @Override
     public Flux<RoleResponseDto> getAllRoles(Boolean active) {
         log.info("Obteniendo roles con filtro active: {}", active);
-        
+
         if (active == null) {
             return roleRepository.findAll()
                     .map(this::mapToResponseDto)
@@ -78,7 +80,7 @@ public class RoleServiceImpl implements RoleService {
                     .doOnComplete(() -> log.info("Roles inactivos obtenidos exitosamente"));
         }
     }
-    
+
     @Override
     public Mono<RoleResponseDto> getRoleById(UUID id) {
         log.info("Obteniendo rol por ID: {}", id);
@@ -87,7 +89,7 @@ public class RoleServiceImpl implements RoleService {
                 .map(this::mapToResponseDto)
                 .doOnSuccess(role -> log.info("Rol encontrado: {}", role.getName()));
     }
-    
+
     @Override
     public Mono<RoleResponseDto> getRoleByName(String name) {
         log.info("Obteniendo rol por nombre: {}", name);
@@ -96,11 +98,11 @@ public class RoleServiceImpl implements RoleService {
                 .map(this::mapToResponseDto)
                 .doOnSuccess(role -> log.info("Rol encontrado: {}", role.getName()));
     }
-    
+
     @Override
     public Mono<RoleResponseDto> updateRole(UUID id, RoleRequestDto roleRequestDto) {
         log.info("Actualizando rol con ID: {}", id);
-        
+
         return roleRepository.findById(id)
                 .switchIfEmpty(Mono.error(new ResourceNotFoundException("Rol no encontrado con ID: " + id)))
                 .flatMap(existingRole -> {
@@ -109,7 +111,8 @@ public class RoleServiceImpl implements RoleService {
                         return roleRepository.existsByNameAndIdNot(roleRequestDto.getName(), id)
                                 .flatMap(exists -> {
                                     if (exists) {
-                                        return Mono.error(new DuplicateResourceException("Ya existe un rol con el nombre: " + roleRequestDto.getName()));
+                                        return Mono.error(new DuplicateResourceException(
+                                                "Ya existe un rol con el nombre: " + roleRequestDto.getName()));
                                     }
                                     return Mono.just(existingRole);
                                 });
@@ -121,24 +124,26 @@ public class RoleServiceImpl implements RoleService {
                             .id(existingRole.getId())
                             .name(roleRequestDto.getName())
                             .description(roleRequestDto.getDescription())
-                            .isSystem(roleRequestDto.getIsSystem() != null ? roleRequestDto.getIsSystem() : existingRole.getIsSystem())
-                            .active(roleRequestDto.getActive() != null ? roleRequestDto.getActive() : existingRole.getActive())
+                            .isSystem(roleRequestDto.getIsSystem() != null ? roleRequestDto.getIsSystem()
+                                    : existingRole.getIsSystem())
+                            .active(roleRequestDto.getActive() != null ? roleRequestDto.getActive()
+                                    : existingRole.getActive())
                             .createdAt(existingRole.getCreatedAt())
                             .createdBy(existingRole.getCreatedBy())
                             .municipalCode(existingRole.getMunicipalCode()) // ✅ Mantener el original
                             .build();
-                    
+
                     return roleRepository.save(updatedRole);
                 })
                 .map(this::mapToResponseDto)
                 .doOnSuccess(role -> log.info("Rol actualizado exitosamente: {}", role.getName()))
                 .doOnError(error -> log.error("Error al actualizar rol: {}", error.getMessage()));
     }
-    
+
     @Override
     public Mono<Void> deleteRole(UUID id) {
         log.info("Eliminando rol con ID: {}", id);
-        
+
         return roleRepository.findById(id)
                 .switchIfEmpty(Mono.error(new ResourceNotFoundException("Rol no encontrado con ID: " + id)))
                 .flatMap(role -> {
@@ -151,11 +156,11 @@ public class RoleServiceImpl implements RoleService {
                 .doOnSuccess(unused -> log.info("Rol eliminado exitosamente con ID: {}", id))
                 .doOnError(error -> log.error("Error al eliminar rol: {}", error.getMessage()));
     }
-    
+
     @Override
     public Mono<RoleResponseDto> restoreRole(UUID id) {
         log.info("Restaurando rol con ID: {}", id);
-        
+
         return roleRepository.findById(id)
                 .switchIfEmpty(Mono.error(new ResourceNotFoundException("Rol no encontrado con ID: " + id)))
                 .flatMap(role -> {
@@ -169,7 +174,7 @@ public class RoleServiceImpl implements RoleService {
                 .doOnSuccess(role -> log.info("Rol restaurado exitosamente: {}", role.getName()))
                 .doOnError(error -> log.error("Error al restaurar rol: {}", error.getMessage()));
     }
-    
+
     /**
      * Mapea una entidad Role a RoleResponseDto
      */

@@ -227,7 +227,7 @@ public class PersonServiceImpl implements PersonService {
      * Crear entidad Person desde DTO
      */
     private Mono<Person> createPersonEntity(PersonRequestDto dto) {
-        return edu.pe.vallegrande.AuthenticationService.util.SecurityUtils.getCurrentUserMunicipalCode()
+        return edu.pe.vallegrande.AuthenticationService.security.SecurityUtils.getCurrentUserMunicipalCode()
                 .defaultIfEmpty(UUID.fromString("00000000-0000-0000-0000-000000000000")) // Fallback para bootstrap
                 .map(municipalCode -> Person.builder()
                         .documentTypeId(dto.getDocumentTypeId())
