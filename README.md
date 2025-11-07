@@ -7,6 +7,7 @@
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15+-blue.svg)](https://www.postgresql.org/)
 [![WebFlux](https://img.shields.io/badge/WebFlux-Reactive-purple.svg)](https://docs.spring.io/spring-framework/reference/web/webflux.html)
 [![R2DBC](https://img.shields.io/badge/R2DBC-Reactive-red.svg)](https://r2dbc.io/)
+[![Docker Hub](https://img.shields.io/badge/Docker%20Hub-henrylunazco%2Fvg--ms--authetication--service-blue?logo=docker)](https://hub.docker.com/r/henrylunazco/vg-ms-authetication-service)
 
 Microservicio completo de autenticación y autorización construido con **Spring Boot WebFlux**, **R2DBC**, **JWT** y **PostgreSQL**. Implementa autenticación segura, control de acceso basado en roles (RBAC), arquitectura reactiva para alta concurrencia y multi-tenancy.
 
@@ -594,25 +595,53 @@ mvn clean package -DskipTests
 java -jar target/AuthenticationService-0.0.1-SNAPSHOT.jar
 ```
 
-### Docker (Opcional)
+### Docker
 
-```dockerfile
-FROM openjdk:17-jdk-slim
-WORKDIR /app
-COPY target/*.jar app.jar
-EXPOSE 5002
-ENTRYPOINT ["java", "-jar", "app.jar"]
+#### Opción 1: Usar imagen de Docker Hub (Recomendado)
+
+```bash
+# Pull de la imagen
+docker pull henrylunazco/vg-ms-authetication-service:latest
+
+# Ejecutar
+docker run -d \
+  --name auth-service \
+  -p 5002:5002 \
+  -e SPRING_R2DBC_URL="r2dbc:postgresql://host.docker.internal:5432/authentication_db" \
+  -e SPRING_R2DBC_USERNAME="postgres" \
+  -e SPRING_R2DBC_PASSWORD="postgres" \
+  henrylunazco/vg-ms-authetication-service:latest
 ```
+
+**Docker Hub:** [henrylunazco/vg-ms-authetication-service](https://hub.docker.com/r/henrylunazco/vg-ms-authetication-service)
+
+#### Opción 2: Construir localmente
 
 ```bash
 # Build
-docker build -t authentication-service .
+docker build -t auth-service:latest .
 
 # Run
-docker run -p 5002:5002 \
-  -e DATABASE_URL="..." \
-  -e JWT_SECRET="..." \
-  authentication-service
+docker run -d \
+  --name auth-service \
+  -p 5002:5002 \
+  -e SPRING_R2DBC_URL="..." \
+  -e SPRING_R2DBC_USERNAME="..." \
+  -e SPRING_R2DBC_PASSWORD="..." \
+  auth-service:latest
+```
+
+#### Opción 3: Docker Compose
+
+```bash
+# Iniciar todo (PostgreSQL + Auth Service)
+docker-compose up -d
+
+# Ver logs
+docker-compose logs -f
+
+# Detener
+docker-compose down
 ```
 
 ---
