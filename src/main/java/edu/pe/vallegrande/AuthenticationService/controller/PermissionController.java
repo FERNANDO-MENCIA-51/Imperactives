@@ -1,5 +1,20 @@
 package edu.pe.vallegrande.AuthenticationService.controller;
 
+import java.util.UUID;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import edu.pe.vallegrande.AuthenticationService.dto.PermissionRequestDto;
 import edu.pe.vallegrande.AuthenticationService.dto.PermissionResponseDto;
 import edu.pe.vallegrande.AuthenticationService.model.Permission;
@@ -9,16 +24,11 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
-
-import jakarta.validation.Valid;
-import java.util.UUID;
 
 /**
  * Controlador REST para la gestión de permisos del sistema
@@ -58,9 +68,9 @@ public class PermissionController {
                                 permissionRequestDto.getAction(),
                                 permissionRequestDto.getResource());
 
-                return edu.pe.vallegrande.AuthenticationService.util.SecurityUtils.getCurrentUserId()
-                                .flatMap(currentUserId -> 
-                                        edu.pe.vallegrande.AuthenticationService.util.SecurityUtils.getCurrentUserMunicipalCode()
+                return edu.pe.vallegrande.AuthenticationService.security.SecurityUtils.getCurrentUserId()
+                                .flatMap(currentUserId -> edu.pe.vallegrande.AuthenticationService.security.SecurityUtils
+                                                .getCurrentUserMunicipalCode()
                                                 .map(municipalCode -> Permission.builder()
                                                                 .module(permissionRequestDto.getModule())
                                                                 .action(permissionRequestDto.getAction())
@@ -68,8 +78,7 @@ public class PermissionController {
                                                                 .description(permissionRequestDto.getDescription())
                                                                 .createdBy(currentUserId) // ✅ Automático
                                                                 .municipalCode(municipalCode) // ✅ Automático
-                                                                .build())
-                                )
+                                                                .build()))
                                 .flatMap(permissionService::createPermission)
                                 .map(this::mapToResponseDto)
                                 .map(responseDto -> {

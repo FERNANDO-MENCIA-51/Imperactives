@@ -1,5 +1,10 @@
 package edu.pe.vallegrande.AuthenticationService.service.impl;
 
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+
 import edu.pe.vallegrande.AuthenticationService.dto.AssignRoleRequestDto;
 import edu.pe.vallegrande.AuthenticationService.dto.RolePermissionAssignmentDto;
 import edu.pe.vallegrande.AuthenticationService.dto.UserRoleAssignmentDto;
@@ -16,12 +21,8 @@ import edu.pe.vallegrande.AuthenticationService.repository.UserRoleRepository;
 import edu.pe.vallegrande.AuthenticationService.service.AssignmentService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
-
-import java.time.LocalDateTime;
-import java.util.UUID;
 
 /**
  * Implementación del servicio de asignaciones
@@ -65,9 +66,9 @@ public class AssignmentServiceImpl implements AssignmentService {
                     return Mono.just(exists);
                 })
                 .then(Mono.zip(
-                        edu.pe.vallegrande.AuthenticationService.util.SecurityUtils.getCurrentUserId()
+                        edu.pe.vallegrande.AuthenticationService.security.SecurityUtils.getCurrentUserId()
                                 .defaultIfEmpty(UUID.fromString("00000000-0000-0000-0000-000000000000")),
-                        edu.pe.vallegrande.AuthenticationService.util.SecurityUtils.getCurrentUserMunicipalCode()
+                        edu.pe.vallegrande.AuthenticationService.security.SecurityUtils.getCurrentUserMunicipalCode()
                                 .defaultIfEmpty(UUID.fromString("00000000-0000-0000-0000-000000000000"))))
                 .map(tuple -> {
                     UUID assignedBy = tuple.getT1();
@@ -76,11 +77,11 @@ public class AssignmentServiceImpl implements AssignmentService {
                     UserRole userRole = UserRole.builder()
                             .userId(userId)
                             .roleId(roleId)
-                            .assignedBy(assignedBy)  // ✅ Automático del usuario logueado
+                            .assignedBy(assignedBy) // ✅ Automático del usuario logueado
                             .assignedAt(LocalDateTime.now())
                             .expirationDate(request.getExpirationDate())
                             .active(request.getActive() != null ? request.getActive() : true)
-                            .municipalCode(municipalCode)  // ✅ Automático del usuario logueado
+                            .municipalCode(municipalCode) // ✅ Automático del usuario logueado
                             .build();
 
                     return userRole;
@@ -129,7 +130,7 @@ public class AssignmentServiceImpl implements AssignmentService {
                     }
                     return Mono.just(exists);
                 })
-                .then(edu.pe.vallegrande.AuthenticationService.util.SecurityUtils.getCurrentUserMunicipalCode()
+                .then(edu.pe.vallegrande.AuthenticationService.security.SecurityUtils.getCurrentUserMunicipalCode()
                         .defaultIfEmpty(UUID.fromString("00000000-0000-0000-0000-000000000000")))
                 .map(municipalCode -> {
                     RolePermission rolePermission = RolePermission.builder()
@@ -137,7 +138,7 @@ public class AssignmentServiceImpl implements AssignmentService {
                             .permissionId(permissionId)
                             .createdAt(LocalDateTime.now())
                             .status(true)
-                            .municipalCode(municipalCode)  // ✅ Automático del usuario logueado
+                            .municipalCode(municipalCode) // ✅ Automático del usuario logueado
                             .build();
 
                     return rolePermission;
@@ -208,7 +209,7 @@ public class AssignmentServiceImpl implements AssignmentService {
                             .assignedAt(userRole.getAssignedAt())
                             .expirationDate(userRole.getExpirationDate())
                             .active(userRole.getActive())
-                            .municipalCode(userRole.getMunicipalCode())  // ✅ Incluir código de municipalidad
+                            .municipalCode(userRole.getMunicipalCode()) // ✅ Incluir código de municipalidad
                             .build();
                 });
     }
@@ -225,7 +226,7 @@ public class AssignmentServiceImpl implements AssignmentService {
                 .description("Description") // Temporal
                 .createdAt(rolePermission.getCreatedAt())
                 .status(rolePermission.getStatus())
-                .municipalCode(rolePermission.getMunicipalCode())  // ✅ Incluir código de municipalidad
+                .municipalCode(rolePermission.getMunicipalCode()) // ✅ Incluir código de municipalidad
                 .build();
     }
 
