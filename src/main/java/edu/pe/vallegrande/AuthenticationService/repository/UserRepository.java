@@ -89,14 +89,14 @@ public interface UserRepository extends R2dbcRepository<User, UUID> {
     Mono<Integer> incrementLoginAttempts(UUID id);
     
     /**
-     * Bloquear usuario hasta una fecha específica
+     * Bloquear usuario hasta una fecha específica (no cambia el status)
      */
-    @Query("UPDATE users SET blocked_until = :blockedUntil, status = 'SUSPENDED' WHERE id = :id")
+    @Query("UPDATE users SET blocked_until = :blockedUntil WHERE id = :id")
     Mono<Integer> blockUser(UUID id, LocalDateTime blockedUntil);
     
     /**
-     * Desbloquear usuario
+     * Desbloquear usuario (limpia campos de bloqueo y resetea intentos)
      */
-    @Query("UPDATE users SET blocked_until = NULL, status = 'ACTIVE', login_attempts = 0 WHERE id = :id")
+    @Query("UPDATE users SET blocked_until = NULL, block_reason = NULL, block_start = NULL, login_attempts = 0 WHERE id = :id")
     Mono<Integer> unblockUser(UUID id);
 }

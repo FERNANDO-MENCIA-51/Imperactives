@@ -59,6 +59,24 @@ public class User {
     @Column("blocked_until")
     private LocalDateTime blockedUntil;
 
+    @Column("block_reason")
+    private String blockReason;
+
+    @Column("block_start")
+    private LocalDateTime blockStart;
+
+    @Column("suspension_reason")
+    private String suspensionReason;
+
+    @Column("suspension_start")
+    private LocalDateTime suspensionStart;
+
+    @Column("suspension_end")
+    private LocalDateTime suspensionEnd;
+
+    @Column("suspended_by")
+    private UUID suspendedBy;
+
     @Column("preferences")
     private String preferences;
 

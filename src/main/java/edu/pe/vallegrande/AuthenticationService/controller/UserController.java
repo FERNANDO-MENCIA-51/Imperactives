@@ -130,22 +130,23 @@ public class UserController {
                                 .map(user -> ResponseEntity.ok(user));
         }
 
-        @Operation(summary = "Suspender un usuario")
+        @Operation(summary = "Suspender un usuario con motivo y fecha")
         @PatchMapping("/{id}/suspend")
         public Mono<ResponseEntity<UserResponseDto>> suspendUser(
                         @Parameter(description = "ID del usuario") @PathVariable UUID id,
-                        @Parameter(description = "ID del usuario que hace la suspensión") @RequestParam UUID updatedBy) {
+                        @jakarta.validation.Valid @RequestBody edu.pe.vallegrande.AuthenticationService.dto.SuspendUserRequestDto request) {
                 log.info("Solicitud para suspender usuario con ID: {}", id);
-                return userService.suspendUser(id, updatedBy)
+                return userService.suspendUser(id, request)
                                 .map(user -> ResponseEntity.ok(user));
         }
 
-        @Operation(summary = "Bloquear usuario temporalmente")
+        @Operation(summary = "Bloquear usuario temporalmente con motivo y fecha")
         @PatchMapping("/{id}/block")
         public Mono<ResponseEntity<UserResponseDto>> blockUser(
-                        @Parameter(description = "ID del usuario") @PathVariable UUID id) {
+                        @Parameter(description = "ID del usuario") @PathVariable UUID id,
+                        @jakarta.validation.Valid @RequestBody edu.pe.vallegrande.AuthenticationService.dto.BlockUserRequestDto request) {
                 log.info("Solicitud para bloquear usuario con ID: {}", id);
-                return userService.blockUser(id)
+                return userService.blockUser(id, request)
                                 .map(user -> ResponseEntity.ok(user));
         }
 

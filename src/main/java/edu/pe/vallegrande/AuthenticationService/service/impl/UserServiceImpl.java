@@ -18,6 +18,7 @@ import edu.pe.vallegrande.AuthenticationService.exception.ResourceNotFoundExcept
 import edu.pe.vallegrande.AuthenticationService.model.User;
 import edu.pe.vallegrande.AuthenticationService.repository.UserRepository;
 import edu.pe.vallegrande.AuthenticationService.service.UserService;
+import edu.pe.vallegrande.AuthenticationService.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Flux;
@@ -230,20 +231,52 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public Mono<UserResponseDto> suspendUser(UUID id, UUID updatedBy) {
-        log.info("Suspendiendo usuario con ID: {}", id);
-        return userRepository.updateStatus(id, "SUSPENDED", updatedBy)
-                .then(userRepository.findById(id))
-                .map(this::mapToResponseDto);
+    public Mono<UserResponseDto> suspendUser(UUID id, edu.pe.vallegrande.AuthenticationService.dto.SuspendUserRequestDto request) {
+        log.info("Suspendiendo usuario con ID: {} hasta: {}", id, request.getSuspensionEnd());
+        
+        return Mono.zip(
+                SecurityUtils.getCurrentUserId()
+                        .defaultIfEmpty(UUID.fromString("00000000-0000-0000-0000-000000000000")),
+                userRepository.findById(id)
+                        .switchIfEmpty(Mono.error(new ResourceNotFoundException("Usuario no encontrado con ID: " + id))))
+                .flatMap(tuple -> {
+                    UUID suspendedBy = tuple.getT1();
+                    User user = tuple.getT2();
+                    
+                    user.setStatus("SUSPENDED");
+                    user.setSuspensionReason(request.getReason());
+                    user.setSuspensionStart(LocalDateTime.now());
+                    user.setSuspensionEnd(request.getSuspensionEnd());
+                    user.setSuspendedBy(suspendedBy);
+                    user.setUpdatedAt(LocalDateTime.now());
+                    
+                    return userRepository.save(user);
+                })
+                .map(this::mapToResponseDto)
+                .doOnSuccess(user -> log.info("Usuario suspendido exitosamente: {}", user.getUsername()));
     }
 
     @Override
-    public Mono<UserResponseDto> blockUser(UUID id) {
+    public Mono<UserResponseDto> blockUser(UUID id, edu.pe.vallegrande.AuthenticationService.dto.BlockUserRequestDto request) {
         log.info("Bloqueando usuario con ID: {}", id);
-        LocalDateTime blockedUntil = LocalDateTime.now().plusHours(24); // Bloquear por 24 horas
-        return userRepository.blockUser(id, blockedUntil)
-                .then(userRepository.findById(id))
-                .map(this::mapToResponseDto);
+        
+        return userRepository.findById(id)
+                .switchIfEmpty(Mono.error(new ResourceNotFoundException("Usuario no encontrado con ID: " + id)))
+                .flatMap(user -> {
+                    LocalDateTime blockedUntil = request.getBlockedUntil() != null 
+                        ? request.getBlockedUntil()
+                        : LocalDateTime.now().plusHours(request.getDurationHours() != null 
+                            ? request.getDurationHours() : 24);
+                    
+                    user.setBlockReason(request.getReason());
+                    user.setBlockStart(LocalDateTime.now());
+                    user.setBlockedUntil(blockedUntil);
+                    user.setUpdatedAt(LocalDateTime.now());
+                    
+                    return userRepository.save(user);
+                })
+                .map(this::mapToResponseDto)
+                .doOnSuccess(user -> log.info("Usuario bloqueado exitosamente: {}", user.getUsername()));
     }
 
     @Override
@@ -325,6 +358,12 @@ public class UserServiceImpl implements UserService {
                 .lastLogin(user.getLastLogin())
                 .loginAttempts(user.getLoginAttempts())
                 .blockedUntil(user.getBlockedUntil())
+                .blockReason(user.getBlockReason())
+                .blockStart(user.getBlockStart())
+                .suspensionReason(user.getSuspensionReason())
+                .suspensionStart(user.getSuspensionStart())
+                .suspensionEnd(user.getSuspensionEnd())
+                .suspendedBy(user.getSuspendedBy())
                 .preferences(convertStringToMap(user.getPreferences()))
                 .createdBy(user.getCreatedBy())
                 .createdAt(user.getCreatedAt())

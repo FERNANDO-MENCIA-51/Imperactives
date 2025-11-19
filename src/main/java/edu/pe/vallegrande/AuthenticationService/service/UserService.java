@@ -49,14 +49,14 @@ public interface UserService {
     Mono<UserResponseDto> restoreUser(UUID id, UUID updatedBy);
 
     /**
-     * Suspender usuario
+     * Suspender usuario con motivo y fecha
      */
-    Mono<UserResponseDto> suspendUser(UUID id, UUID updatedBy);
+    Mono<UserResponseDto> suspendUser(UUID id, edu.pe.vallegrande.AuthenticationService.dto.SuspendUserRequestDto request);
 
     /**
-     * Bloquear usuario temporalmente
+     * Bloquear usuario temporalmente con motivo y fecha
      */
-    Mono<UserResponseDto> blockUser(UUID id);
+    Mono<UserResponseDto> blockUser(UUID id, edu.pe.vallegrande.AuthenticationService.dto.BlockUserRequestDto request);
 
     /**
      * Desbloquear usuario

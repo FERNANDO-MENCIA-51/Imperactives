@@ -29,7 +29,18 @@ public class UserResponseDto {
     private String status;
     private LocalDateTime lastLogin;
     private Integer loginAttempts;
+    
+    // Información de bloqueo
     private LocalDateTime blockedUntil;
+    private String blockReason;
+    private LocalDateTime blockStart;
+    
+    // Información de suspensión
+    private String suspensionReason;
+    private LocalDateTime suspensionStart;
+    private LocalDateTime suspensionEnd;
+    private UUID suspendedBy;
+    
     private Map<String, Object> preferences;
     private UUID createdBy;
     private LocalDateTime createdAt;

@@ -54,14 +54,30 @@ public class AuthServiceImpl implements AuthService {
                                 .then(Mono.error(new RuntimeException("Credenciales inválidas")));
                     }
 
-                    // Validar estado del usuario
-                    if (!"ACTIVE".equals(user.getStatus())) {
-                        return Mono.error(new RuntimeException("Usuario inactivo o suspendido"));
-                    }
-
                     // Verificar si está bloqueado
                     if (user.getBlockedUntil() != null && user.getBlockedUntil().isAfter(LocalDateTime.now())) {
-                        return Mono.error(new RuntimeException("Usuario bloqueado hasta: " + user.getBlockedUntil()));
+                        String blockMessage = "Usuario bloqueado hasta: " + user.getBlockedUntil();
+                        if (user.getBlockReason() != null) {
+                            blockMessage += ". Motivo: " + user.getBlockReason();
+                        }
+                        return Mono.error(new RuntimeException(blockMessage));
+                    }
+
+                    // Verificar si está suspendido
+                    if ("SUSPENDED".equals(user.getStatus())) {
+                        String suspensionMessage = "Usuario suspendido";
+                        if (user.getSuspensionEnd() != null) {
+                            suspensionMessage += " hasta: " + user.getSuspensionEnd();
+                        }
+                        if (user.getSuspensionReason() != null) {
+                            suspensionMessage += ". Motivo: " + user.getSuspensionReason();
+                        }
+                        return Mono.error(new RuntimeException(suspensionMessage));
+                    }
+
+                    // Validar estado del usuario
+                    if (!"ACTIVE".equals(user.getStatus())) {
+                        return Mono.error(new RuntimeException("Usuario inactivo"));
                     }
 
                     // Login exitoso
@@ -192,18 +208,31 @@ public class AuthServiceImpl implements AuthService {
     }
 
     /**
-     * Incrementar intentos de login fallidos
+     * Incrementar intentos de login fallidos y bloquear si supera el límite
      */
     private Mono<Void> incrementLoginAttempts(User user) {
         return userRepository.incrementLoginAttempts(user.getId())
-                .then(Mono.fromRunnable(() -> {
-                    // Si supera 5 intentos, bloquear por 30 minutos
-                    if (user.getLoginAttempts() != null && user.getLoginAttempts() >= 4) {
-                        LocalDateTime blockedUntil = LocalDateTime.now().plusMinutes(30);
-                        userRepository.blockUser(user.getId(), blockedUntil).subscribe();
-                        log.warn("Usuario {} bloqueado por múltiples intentos fallidos", user.getUsername());
+                .then(userRepository.findById(user.getId()))
+                .flatMap(updatedUser -> {
+                    // Si supera 3 intentos, bloquear por 24 horas
+                    if (updatedUser.getLoginAttempts() != null && updatedUser.getLoginAttempts() >= 3) {
+                        LocalDateTime blockedUntil = LocalDateTime.now().plusHours(24);
+                        String blockReason = "Cuenta bloqueada por 3 intentos fallidos de inicio de sesión";
+                        
+                        log.warn("⚠️ Usuario {} bloqueado por {} intentos fallidos hasta: {}", 
+                            updatedUser.getUsername(), updatedUser.getLoginAttempts(), blockedUntil);
+                        
+                        // Actualizar campos de bloqueo
+                        updatedUser.setBlockedUntil(blockedUntil);
+                        updatedUser.setBlockReason(blockReason);
+                        updatedUser.setBlockStart(LocalDateTime.now());
+                        updatedUser.setUpdatedAt(LocalDateTime.now());
+                        
+                        return userRepository.save(updatedUser).then();
                     }
-                }));
+                    return Mono.empty();
+                })
+                .then();
     }
 
     /**
