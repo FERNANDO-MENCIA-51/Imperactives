@@ -1,7 +1,6 @@
 package edu.pe.vallegrande.AuthenticationService.controller;
 
 import edu.pe.vallegrande.AuthenticationService.dto.LoginRequestDto;
-import edu.pe.vallegrande.AuthenticationService.dto.LoginResponseDto;
 import edu.pe.vallegrande.AuthenticationService.dto.RefreshTokenRequestDto;
 import edu.pe.vallegrande.AuthenticationService.dto.TokenResponseDto;
 import edu.pe.vallegrande.AuthenticationService.service.AuthService;
@@ -16,6 +15,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Mono;
+
+import java.util.Map;
 
 /**
  * Controlador REST para autenticación
@@ -32,20 +33,20 @@ public class AuthController {
     @Operation(summary = "Iniciar sesión", description = "Autentica un usuario y devuelve tokens JWT")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Login exitoso"),
-            @ApiResponse(responseCode = "401", description = "Credenciales inválidas"),
-            @ApiResponse(responseCode = "423", description = "Usuario bloqueado")
+            @ApiResponse(responseCode = "401", description = "Credenciales inválidas, usuario bloqueado o suspendido")
     })
     @PostMapping("/login")
-    public Mono<ResponseEntity<LoginResponseDto>> login(@RequestBody LoginRequestDto loginRequest) {
+    public Mono<ResponseEntity<?>> login(@RequestBody LoginRequestDto loginRequest) {
         log.info("Solicitud de login para usuario: {}", loginRequest.getUsername());
 
         return authService.login(loginRequest)
-                .map(response -> ResponseEntity.ok(response))
+                .<ResponseEntity<?>>map(response -> ResponseEntity.ok(response))
                 .onErrorResume(error -> {
                     log.error("Error en login: {}", error.getMessage());
-                    return Mono.just(ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                            .body(LoginResponseDto.builder()
-                                    .build()));
+                    // Retornar el mensaje de error en formato JSON
+                    return Mono.just(ResponseEntity
+                            .status(HttpStatus.UNAUTHORIZED)
+                            .body(Map.of("error", error.getMessage())));
                 });
     }
 
