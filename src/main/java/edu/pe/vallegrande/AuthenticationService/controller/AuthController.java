@@ -3,6 +3,7 @@ package edu.pe.vallegrande.AuthenticationService.controller;
 import edu.pe.vallegrande.AuthenticationService.dto.LoginRequestDto;
 import edu.pe.vallegrande.AuthenticationService.dto.RefreshTokenRequestDto;
 import edu.pe.vallegrande.AuthenticationService.dto.TokenResponseDto;
+import edu.pe.vallegrande.AuthenticationService.repository.UserRepository;
 import edu.pe.vallegrande.AuthenticationService.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -16,6 +17,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Mono;
 
+import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -29,6 +32,7 @@ import java.util.Map;
 public class AuthController {
 
     private final AuthService authService;
+    private final UserRepository userRepository;
 
     @Operation(summary = "Iniciar sesión", description = "Autentica un usuario y devuelve tokens JWT")
     @ApiResponses(value = {
@@ -43,10 +47,32 @@ public class AuthController {
                 .<ResponseEntity<?>>map(response -> ResponseEntity.ok(response))
                 .onErrorResume(error -> {
                     log.error("Error en login: {}", error.getMessage());
-                    // Retornar el mensaje de error en formato JSON
-                    return Mono.just(ResponseEntity
-                            .status(HttpStatus.UNAUTHORIZED)
-                            .body(Map.of("error", error.getMessage())));
+                    
+                    // Obtener el usuario para saber cuántos intentos tiene
+                    return userRepository.findByUsername(loginRequest.getUsername())
+                            .flatMap(user -> {
+                                Map<String, Object> errorResponse = new HashMap<>();
+                                errorResponse.put("error", error.getMessage());
+                                
+                                // Si no está bloqueado aún, agregar intentos restantes
+                                if (user.getBlockedUntil() == null || user.getBlockedUntil().isBefore(LocalDateTime.now())) {
+                                    int loginAttempts = user.getLoginAttempts() != null ? user.getLoginAttempts() : 0;
+                                    int remainingAttempts = 3 - loginAttempts;
+                                    errorResponse.put("loginAttempts", loginAttempts);
+                                    errorResponse.put("remainingAttempts", Math.max(0, remainingAttempts));
+                                } else {
+                                    // Usuario bloqueado, agregar fecha de desbloqueo
+                                    errorResponse.put("blockedUntil", user.getBlockedUntil().toString());
+                                    errorResponse.put("blockReason", user.getBlockReason());
+                                }
+                                
+                                return Mono.just(ResponseEntity
+                                        .status(HttpStatus.UNAUTHORIZED)
+                                        .body(errorResponse));
+                            })
+                            .switchIfEmpty(Mono.just(ResponseEntity
+                                    .status(HttpStatus.UNAUTHORIZED)
+                                    .body(Map.of("error", error.getMessage()))));
                 });
     }
 
