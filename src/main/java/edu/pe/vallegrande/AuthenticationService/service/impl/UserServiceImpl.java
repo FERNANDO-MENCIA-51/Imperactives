@@ -288,6 +288,17 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    public Flux<UserResponseDto> getBlockedUsers() {
+        log.info("Obteniendo todos los usuarios bloqueados");
+        LocalDateTime now = LocalDateTime.now();
+        
+        return userRepository.findAll()
+                .filter(user -> user.getBlockedUntil() != null && user.getBlockedUntil().isAfter(now))
+                .map(this::mapToResponseDto)
+                .doOnComplete(() -> log.info("Consulta de usuarios bloqueados completada"));
+    }
+
+    @Override
     public Mono<Boolean> existsByUsername(String username) {
         return userRepository.existsByUsername(username);
     }

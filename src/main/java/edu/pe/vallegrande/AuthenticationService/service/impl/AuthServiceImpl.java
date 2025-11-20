@@ -17,7 +17,6 @@ import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 import reactor.core.publisher.Flux;
 
-import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -48,44 +47,73 @@ public class AuthServiceImpl implements AuthService {
         return userRepository.findByUsername(loginRequest.getUsername())
                 .switchIfEmpty(Mono.error(new ResourceNotFoundException("Usuario no encontrado")))
                 .flatMap(user -> {
-                    // Validar password (implementación temporal)
+                    // Validar password
                     if (!validatePassword(loginRequest.getPassword(), user.getPasswordHash())) {
                         return incrementLoginAttempts(user)
                                 .then(Mono.error(new RuntimeException("Credenciales inválidas")));
                     }
 
                     // Verificar si está bloqueado
-                    if (user.getBlockedUntil() != null && user.getBlockedUntil().isAfter(LocalDateTime.now())) {
-                        String blockMessage = "Usuario bloqueado hasta: " + user.getBlockedUntil();
-                        if (user.getBlockReason() != null) {
-                            blockMessage += ". Motivo: " + user.getBlockReason();
+                    if (user.getBlockedUntil() != null) {
+                        java.time.LocalDateTime now = java.time.LocalDateTime.now();
+                        log.info("🔍 Verificando bloqueo - Usuario: {}, BlockedUntil: {}, Now: {}, Diferencia: {} minutos", 
+                            user.getUsername(), 
+                            user.getBlockedUntil(), 
+                            now,
+                            java.time.Duration.between(now, user.getBlockedUntil()).toMinutes());
+                        
+                        if (user.getBlockedUntil().isAfter(now)) {
+                            // Aún está bloqueado
+                            String blockMessage = "Usuario bloqueado hasta: " + user.getBlockedUntil();
+                            if (user.getBlockReason() != null) {
+                                blockMessage += ". Motivo: " + user.getBlockReason();
+                            }
+                            log.warn("❌ Usuario {} aún bloqueado. Expira en {} minutos", 
+                                user.getUsername(), 
+                                java.time.Duration.between(now, user.getBlockedUntil()).toMinutes());
+                            return Mono.error(new RuntimeException(blockMessage));
+                        } else {
+                            // El bloqueo ya expiró, desbloquearlo automáticamente
+                            log.info("✅ Desbloqueando automáticamente usuario: {} (expiró hace {} minutos)", 
+                                user.getUsername(),
+                                java.time.Duration.between(user.getBlockedUntil(), now).toMinutes());
+                            return userRepository.unblockUser(user.getId())
+                                    .then(userRepository.findById(user.getId()))
+                                    .flatMap(this::validateUserStatusAndLogin);
                         }
-                        return Mono.error(new RuntimeException(blockMessage));
                     }
 
-                    // Verificar si está suspendido
-                    if ("SUSPENDED".equals(user.getStatus())) {
-                        String suspensionMessage = "Usuario suspendido";
-                        if (user.getSuspensionEnd() != null) {
-                            suspensionMessage += " hasta: " + user.getSuspensionEnd();
-                        }
-                        if (user.getSuspensionReason() != null) {
-                            suspensionMessage += ". Motivo: " + user.getSuspensionReason();
-                        }
-                        return Mono.error(new RuntimeException(suspensionMessage));
-                    }
-
-                    // Validar estado del usuario
-                    if (!"ACTIVE".equals(user.getStatus())) {
-                        return Mono.error(new RuntimeException("Usuario inactivo"));
-                    }
-
-                    // Login exitoso
-                    return processSuccessfulLogin(user);
+                    // Continuar con validaciones normales
+                    return validateUserStatusAndLogin(user);
                 })
                 .doOnSuccess(response -> log.info("Login exitoso para usuario: {}", loginRequest.getUsername()))
                 .doOnError(error -> log.error("Error en login para usuario {}: {}", loginRequest.getUsername(),
                         error.getMessage()));
+    }
+
+    /**
+     * Validar estado del usuario y procesar login
+     */
+    private Mono<LoginResponseDto> validateUserStatusAndLogin(User user) {
+        // Verificar si está suspendido
+        if ("SUSPENDED".equals(user.getStatus())) {
+            String suspensionMessage = "Usuario suspendido";
+            if (user.getSuspensionEnd() != null) {
+                suspensionMessage += " hasta: " + user.getSuspensionEnd();
+            }
+            if (user.getSuspensionReason() != null) {
+                suspensionMessage += ". Motivo: " + user.getSuspensionReason();
+            }
+            return Mono.error(new RuntimeException(suspensionMessage));
+        }
+
+        // Validar estado del usuario
+        if (!"ACTIVE".equals(user.getStatus())) {
+            return Mono.error(new RuntimeException("Usuario inactivo"));
+        }
+
+        // Login exitoso
+        return processSuccessfulLogin(user);
     }
 
     @Override
@@ -171,7 +199,7 @@ public class AuthServiceImpl implements AuthService {
      */
     private Mono<LoginResponseDto> processSuccessfulLogin(User user) {
         // Actualizar último login y resetear intentos
-        return userRepository.updateLastLogin(user.getId(), LocalDateTime.now())
+        return userRepository.updateLastLogin(user.getId(), java.time.LocalDateTime.now())
                 .then(Mono.defer(() -> getUserRoles(user.getId()).collectList()))
                 .flatMap(roles -> {
                     // Obtener nombres de roles
@@ -193,7 +221,7 @@ public class AuthServiceImpl implements AuthService {
                             .municipalCode(user.getMunicipalCode()) // Código de municipalidad
                             .status(user.getStatus())
                             .roles(roleNames)
-                            .loginTime(LocalDateTime.now())
+                            .loginTime(java.time.LocalDateTime.now())
                             .build());
                 });
     }
@@ -216,17 +244,21 @@ public class AuthServiceImpl implements AuthService {
                 .flatMap(updatedUser -> {
                     // Si supera 3 intentos, bloquear por 24 horas
                     if (updatedUser.getLoginAttempts() != null && updatedUser.getLoginAttempts() >= 3) {
-                        LocalDateTime blockedUntil = LocalDateTime.now().plusHours(24);
+                        java.time.LocalDateTime now = java.time.LocalDateTime.now();
+                        java.time.LocalDateTime blockedUntil = now.plusHours(24);
                         String blockReason = "Cuenta bloqueada por 3 intentos fallidos de inicio de sesión";
                         
-                        log.warn("⚠️ Usuario {} bloqueado por {} intentos fallidos hasta: {}", 
-                            updatedUser.getUsername(), updatedUser.getLoginAttempts(), blockedUntil);
+                        log.warn("⚠️ Usuario {} bloqueado por {} intentos fallidos", 
+                            updatedUser.getUsername(), updatedUser.getLoginAttempts());
+                        log.warn("🕐 Hora actual: {}", now);
+                        log.warn("🔒 Bloqueado hasta: {}", blockedUntil);
+                        log.warn("⏱️ Duración: 24 horas");
                         
                         // Actualizar campos de bloqueo
                         updatedUser.setBlockedUntil(blockedUntil);
                         updatedUser.setBlockReason(blockReason);
-                        updatedUser.setBlockStart(LocalDateTime.now());
-                        updatedUser.setUpdatedAt(LocalDateTime.now());
+                        updatedUser.setBlockStart(now);
+                        updatedUser.setUpdatedAt(now);
                         
                         return userRepository.save(updatedUser).then();
                     }

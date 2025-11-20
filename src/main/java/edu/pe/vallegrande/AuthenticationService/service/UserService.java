@@ -64,6 +64,11 @@ public interface UserService {
     Mono<UserResponseDto> unblockUser(UUID id);
 
     /**
+     * Obtener todos los usuarios bloqueados actualmente
+     */
+    Flux<UserResponseDto> getBlockedUsers();
+
+    /**
      * Verificar si existe un usuario por username
      */
     Mono<Boolean> existsByUsername(String username);

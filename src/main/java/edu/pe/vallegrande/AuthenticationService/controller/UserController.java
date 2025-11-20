@@ -56,19 +56,26 @@ public class UserController {
                                 .map(user -> ResponseEntity.status(HttpStatus.CREATED).body(user));
         }
 
-        @Operation(summary = "Obtener todos los usuarios con filtros opcionales", description = "Permite filtrar por status (ACTIVE/INACTIVE/SUSPENDED), área, posición o manager")
+        @Operation(summary = "Obtener todos los usuarios con filtros opcionales", description = "Permite filtrar por status (ACTIVE/INACTIVE/SUSPENDED), área, posición, manager o usuarios bloqueados")
         @GetMapping
         public Flux<UserResponseDto> getAllUsers(
                         @Parameter(description = "Filtrar por status (ACTIVE, INACTIVE, SUSPENDED)") @RequestParam(required = false) String status,
                         @Parameter(description = "Filtrar por área") @RequestParam(required = false) UUID areaId,
                         @Parameter(description = "Filtrar por posición") @RequestParam(required = false) UUID positionId,
                         @Parameter(description = "Filtrar por manager") @RequestParam(required = false) UUID managerId,
+                        @Parameter(description = "Filtrar solo usuarios bloqueados (true/false)") @RequestParam(required = false) Boolean blocked,
                         @Parameter(description = "Número de página (opcional)") @RequestParam(required = false) Integer page,
                         @Parameter(description = "Tamaño de página (opcional)") @RequestParam(required = false) Integer size) {
-                log.info("Solicitud para obtener usuarios - status: {}, area: {}, position: {}, manager: {}",
-                                status, areaId, positionId, managerId);
+                log.info("Solicitud para obtener usuarios - status: {}, area: {}, position: {}, manager: {}, blocked: {}",
+                                status, areaId, positionId, managerId, blocked);
 
                 Flux<UserResponseDto> users = userService.getAllUsers(status, areaId, positionId, managerId);
+
+                // Filtrar usuarios bloqueados si se especifica
+                if (blocked != null && blocked) {
+                        users = users.filter(user -> user.getBlockedUntil() != null && 
+                                        user.getBlockedUntil().isAfter(java.time.LocalDateTime.now()));
+                }
 
                 // Aplicar paginación si se especifica
                 if (page != null && size != null) {
@@ -157,6 +164,23 @@ public class UserController {
                 log.info("Solicitud para desbloquear usuario con ID: {}", id);
                 return userService.unblockUser(id)
                                 .map(user -> ResponseEntity.ok(user));
+        }
+
+        @Operation(summary = "Obtener todos los usuarios bloqueados", description = "Lista solo los usuarios que están actualmente bloqueados")
+        @GetMapping("/blocked")
+        public Flux<UserResponseDto> getBlockedUsers(
+                        @Parameter(description = "Número de página (opcional)") @RequestParam(required = false) Integer page,
+                        @Parameter(description = "Tamaño de página (opcional)") @RequestParam(required = false) Integer size) {
+                log.info("Solicitud para obtener usuarios bloqueados");
+
+                Flux<UserResponseDto> blockedUsers = userService.getBlockedUsers();
+
+                // Aplicar paginación si se especifica
+                if (page != null && size != null) {
+                        blockedUsers = blockedUsers.skip((long) page * size).take(size);
+                }
+
+                return blockedUsers;
         }
 
         @Operation(summary = "Verificar si existe un usuario por username")
