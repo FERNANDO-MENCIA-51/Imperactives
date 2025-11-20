@@ -21,6 +21,7 @@ import edu.pe.vallegrande.AuthenticationService.dto.UserCreateRequestDto;
 import edu.pe.vallegrande.AuthenticationService.dto.UserResponseDto;
 import edu.pe.vallegrande.AuthenticationService.dto.UserUpdateRequestDto;
 import edu.pe.vallegrande.AuthenticationService.service.UserService;
+import edu.pe.vallegrande.AuthenticationService.util.DateTimeUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -74,7 +75,7 @@ public class UserController {
                 // Filtrar usuarios bloqueados si se especifica
                 if (blocked != null && blocked) {
                         users = users.filter(user -> user.getBlockedUntil() != null && 
-                                        user.getBlockedUntil().isAfter(java.time.LocalDateTime.now()));
+                                        DateTimeUtil.isFuture(user.getBlockedUntil()));
                 }
 
                 // Aplicar paginación si se especifica
@@ -216,5 +217,34 @@ public class UserController {
                 validation.put("preferences", userUpdateRequestDto.getPreferences());
 
                 return Mono.just(ResponseEntity.ok(validation));
+        }
+
+        @Operation(summary = "Forzar desbloqueo de usuarios expirados", 
+                   description = "Desbloquea manualmente todos los usuarios cuyo blocked_until ya pasó")
+        @PostMapping("/force-unblock-expired")
+        public Mono<ResponseEntity<Map<String, Object>>> forceUnblockExpired() {
+                log.info("🔧 Forzando desbloqueo de usuarios expirados");
+                
+                java.time.LocalDateTime now = DateTimeUtil.nowInPeru();
+                
+                return userService.getAllUsers(null, null, null, null)
+                        .filter(user -> user.getBlockedUntil() != null)
+                        .filter(user -> DateTimeUtil.isPast(user.getBlockedUntil()))
+                        .flatMap(user -> {
+                                log.info("Desbloqueando usuario expirado: {} (bloqueado hasta: {})", 
+                                        user.getUsername(), user.getBlockedUntil());
+                                return userService.unblockUser(user.getId());
+                        })
+                        .collectList()
+                        .map(unlockedUsers -> {
+                                Map<String, Object> response = new HashMap<>();
+                                response.put("message", "Usuarios desbloqueados exitosamente");
+                                response.put("count", unlockedUsers.size());
+                                response.put("users", unlockedUsers.stream()
+                                        .map(u -> u.getUsername())
+                                        .toList());
+                                response.put("timestamp", DateTimeUtil.formatForDisplay(now));
+                                return ResponseEntity.ok(response);
+                        });
         }
 }

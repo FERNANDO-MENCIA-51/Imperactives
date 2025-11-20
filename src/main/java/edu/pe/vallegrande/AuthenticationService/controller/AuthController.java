@@ -17,7 +17,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Mono;
 
-import java.time.LocalDateTime;
+import edu.pe.vallegrande.AuthenticationService.util.DateTimeUtil;
+
 import java.util.HashMap;
 import java.util.Map;
 
@@ -55,7 +56,7 @@ public class AuthController {
                                 errorResponse.put("error", error.getMessage());
                                 
                                 // Si no está bloqueado aún, agregar intentos restantes
-                                if (user.getBlockedUntil() == null || user.getBlockedUntil().isBefore(LocalDateTime.now())) {
+                                if (user.getBlockedUntil() == null || DateTimeUtil.isPast(user.getBlockedUntil())) {
                                     int loginAttempts = user.getLoginAttempts() != null ? user.getLoginAttempts() : 0;
                                     int remainingAttempts = 3 - loginAttempts;
                                     errorResponse.put("loginAttempts", loginAttempts);

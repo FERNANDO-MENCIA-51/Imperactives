@@ -17,6 +17,9 @@ import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 import reactor.core.publisher.Flux;
 
+import edu.pe.vallegrande.AuthenticationService.util.DateTimeUtil;
+
+import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -55,28 +58,28 @@ public class AuthServiceImpl implements AuthService {
 
                     // Verificar si está bloqueado
                     if (user.getBlockedUntil() != null) {
-                        java.time.LocalDateTime now = java.time.LocalDateTime.now();
+                        LocalDateTime now = DateTimeUtil.nowInPeru();
                         log.info("🔍 Verificando bloqueo - Usuario: {}, BlockedUntil: {}, Now: {}, Diferencia: {} minutos", 
                             user.getUsername(), 
                             user.getBlockedUntil(), 
                             now,
-                            java.time.Duration.between(now, user.getBlockedUntil()).toMinutes());
+                            DateTimeUtil.minutesBetween(now, user.getBlockedUntil()));
                         
                         if (user.getBlockedUntil().isAfter(now)) {
                             // Aún está bloqueado
-                            String blockMessage = "Usuario bloqueado hasta: " + user.getBlockedUntil();
+                            String blockMessage = "Usuario bloqueado hasta: " + DateTimeUtil.formatForDisplay(user.getBlockedUntil());
                             if (user.getBlockReason() != null) {
                                 blockMessage += ". Motivo: " + user.getBlockReason();
                             }
                             log.warn("❌ Usuario {} aún bloqueado. Expira en {} minutos", 
                                 user.getUsername(), 
-                                java.time.Duration.between(now, user.getBlockedUntil()).toMinutes());
+                                DateTimeUtil.minutesBetween(now, user.getBlockedUntil()));
                             return Mono.error(new RuntimeException(blockMessage));
                         } else {
                             // El bloqueo ya expiró, desbloquearlo automáticamente
                             log.info("✅ Desbloqueando automáticamente usuario: {} (expiró hace {} minutos)", 
                                 user.getUsername(),
-                                java.time.Duration.between(user.getBlockedUntil(), now).toMinutes());
+                                DateTimeUtil.minutesBetween(user.getBlockedUntil(), now));
                             return userRepository.unblockUser(user.getId())
                                     .then(userRepository.findById(user.getId()))
                                     .flatMap(this::validateUserStatusAndLogin);
@@ -199,7 +202,7 @@ public class AuthServiceImpl implements AuthService {
      */
     private Mono<LoginResponseDto> processSuccessfulLogin(User user) {
         // Actualizar último login y resetear intentos
-        return userRepository.updateLastLogin(user.getId(), java.time.LocalDateTime.now())
+        return userRepository.updateLastLogin(user.getId(), DateTimeUtil.nowInPeru())
                 .then(Mono.defer(() -> getUserRoles(user.getId()).collectList()))
                 .flatMap(roles -> {
                     // Obtener nombres de roles
@@ -221,7 +224,7 @@ public class AuthServiceImpl implements AuthService {
                             .municipalCode(user.getMunicipalCode()) // Código de municipalidad
                             .status(user.getStatus())
                             .roles(roleNames)
-                            .loginTime(java.time.LocalDateTime.now())
+                            .loginTime(DateTimeUtil.nowInPeru())
                             .build());
                 });
     }
@@ -244,14 +247,14 @@ public class AuthServiceImpl implements AuthService {
                 .flatMap(updatedUser -> {
                     // Si supera 3 intentos, bloquear por 24 horas
                     if (updatedUser.getLoginAttempts() != null && updatedUser.getLoginAttempts() >= 3) {
-                        java.time.LocalDateTime now = java.time.LocalDateTime.now();
-                        java.time.LocalDateTime blockedUntil = now.plusHours(24);
+                        LocalDateTime now = DateTimeUtil.nowInPeru();
+                        LocalDateTime blockedUntil = DateTimeUtil.addHours(now, 24);
                         String blockReason = "Cuenta bloqueada por 3 intentos fallidos de inicio de sesión";
                         
                         log.warn("⚠️ Usuario {} bloqueado por {} intentos fallidos", 
                             updatedUser.getUsername(), updatedUser.getLoginAttempts());
-                        log.warn("🕐 Hora actual: {}", now);
-                        log.warn("🔒 Bloqueado hasta: {}", blockedUntil);
+                        log.warn("🕐 Hora actual (Perú): {}", DateTimeUtil.formatForDisplay(now));
+                        log.warn("🔒 Bloqueado hasta: {}", DateTimeUtil.formatForDisplay(blockedUntil));
                         log.warn("⏱️ Duración: 24 horas");
                         
                         // Actualizar campos de bloqueo

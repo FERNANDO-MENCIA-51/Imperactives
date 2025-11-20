@@ -31,6 +31,10 @@ server:
     include-stacktrace: on_param
     include-exception: false
 
+# Configuración de zona horaria
+timezone:
+  default: America/Lima
+
 # Configuración JWT
 jwt:
   secret: ${JWT_SECRET:your-secret-key-here-min-256-bits-change-in-production}

@@ -97,6 +97,6 @@ public interface UserRepository extends R2dbcRepository<User, UUID> {
     /**
      * Desbloquear usuario (limpia campos de bloqueo y resetea intentos)
      */
-    @Query("UPDATE users SET blocked_until = NULL, block_reason = NULL, block_start = NULL, login_attempts = 0 WHERE id = :id")
+    @Query("UPDATE users SET blocked_until = NULL, block_reason = NULL, block_start = NULL, login_attempts = 0, updated_at = NOW() WHERE id = :id")
     Mono<Integer> unblockUser(UUID id);
 }

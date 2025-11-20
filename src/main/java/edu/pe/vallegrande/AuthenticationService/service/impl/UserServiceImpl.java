@@ -7,6 +7,8 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
+import edu.pe.vallegrande.AuthenticationService.util.DateTimeUtil;
+
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -73,8 +75,8 @@ public class UserServiceImpl implements UserService {
                             .loginAttempts(0)
                             .preferences(preferencesAsString)
                             .createdBy(currentUserId) // ✅ Automático del usuario logueado
-                            .createdAt(LocalDateTime.now())
-                            .updatedAt(LocalDateTime.now())
+                            .createdAt(DateTimeUtil.nowInPeru())
+                            .updatedAt(DateTimeUtil.nowInPeru())
                             .version(1)
                             .build();
 
@@ -198,7 +200,7 @@ public class UserServiceImpl implements UserService {
                                     .createdBy(existingUser.getCreatedBy())
                                     .createdAt(existingUser.getCreatedAt())
                                     .updatedBy(currentUserId) // ✅ Automático del usuario logueado
-                                    .updatedAt(LocalDateTime.now())
+                                    .updatedAt(DateTimeUtil.nowInPeru())
                                     .version(existingUser.getVersion() != null ? existingUser.getVersion() + 1 : 1)
                                     .build();
 
@@ -245,10 +247,10 @@ public class UserServiceImpl implements UserService {
                     
                     user.setStatus("SUSPENDED");
                     user.setSuspensionReason(request.getReason());
-                    user.setSuspensionStart(LocalDateTime.now());
+                    user.setSuspensionStart(DateTimeUtil.nowInPeru());
                     user.setSuspensionEnd(request.getSuspensionEnd());
                     user.setSuspendedBy(suspendedBy);
-                    user.setUpdatedAt(LocalDateTime.now());
+                    user.setUpdatedAt(DateTimeUtil.nowInPeru());
                     
                     return userRepository.save(user);
                 })
@@ -265,13 +267,13 @@ public class UserServiceImpl implements UserService {
                 .flatMap(user -> {
                     LocalDateTime blockedUntil = request.getBlockedUntil() != null 
                         ? request.getBlockedUntil()
-                        : LocalDateTime.now().plusHours(request.getDurationHours() != null 
-                            ? request.getDurationHours() : 24);
+                        : DateTimeUtil.addHours(DateTimeUtil.nowInPeru(), 
+                            request.getDurationHours() != null ? request.getDurationHours() : 24);
                     
                     user.setBlockReason(request.getReason());
-                    user.setBlockStart(LocalDateTime.now());
+                    user.setBlockStart(DateTimeUtil.nowInPeru());
                     user.setBlockedUntil(blockedUntil);
-                    user.setUpdatedAt(LocalDateTime.now());
+                    user.setUpdatedAt(DateTimeUtil.nowInPeru());
                     
                     return userRepository.save(user);
                 })
@@ -281,18 +283,51 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public Mono<UserResponseDto> unblockUser(UUID id) {
-        log.info("Desbloqueando usuario con ID: {}", id);
-        return userRepository.unblockUser(id)
-                .then(userRepository.findById(id))
-                .map(this::mapToResponseDto);
+        log.info("🔓 Desbloqueando usuario con ID: {}", id);
+        return userRepository.findById(id)
+                .switchIfEmpty(Mono.error(new ResourceNotFoundException("Usuario no encontrado con ID: " + id)))
+                .flatMap(user -> {
+                    log.info("Usuario encontrado: {}, blockedUntil antes: {}, areaId: {}, positionId: {}", 
+                        user.getUsername(), user.getBlockedUntil(), user.getAreaId(), user.getPositionId());
+                    
+                    // IMPORTANTE: Solo modificar campos relacionados con el bloqueo
+                    // NO tocar: areaId, positionId, directManagerId, username, personId, etc.
+                    user.setBlockedUntil(null);
+                    user.setBlockReason(null);
+                    user.setBlockStart(null);
+                    user.setLoginAttempts(0);
+                    user.setUpdatedAt(DateTimeUtil.nowInPeru());
+                    
+                    // Guardar el usuario completo (preserva todos los demás campos)
+                    return userRepository.save(user)
+                            .doOnSuccess(updatedUser -> 
+                                log.info("✅ Usuario desbloqueado: {}, blockedUntil: {}, loginAttempts: {}, areaId: {}, positionId: {}", 
+                                    updatedUser.getUsername(), 
+                                    updatedUser.getBlockedUntil(),
+                                    updatedUser.getLoginAttempts(),
+                                    updatedUser.getAreaId(),
+                                    updatedUser.getPositionId()));
+                })
+                .map(this::mapToResponseDto)
+                .doOnSuccess(dto -> log.info("✅ Usuario desbloqueado exitosamente: {} - Área preservada: {}, Cargo preservado: {}", 
+                    dto.getUsername(), dto.getAreaId(), dto.getPositionId()));
     }
 
     @Override
     public Flux<UserResponseDto> getBlockedUsers() {
         log.info("Obteniendo todos los usuarios bloqueados");
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = DateTimeUtil.nowInPeru();
+        log.info("Hora actual (Perú): {}", DateTimeUtil.formatForDisplay(now));
         
         return userRepository.findAll()
+                .doOnNext(user -> {
+                    if (user.getBlockedUntil() != null) {
+                        log.debug("Usuario: {}, blockedUntil: {}, isAfter(now): {}", 
+                            user.getUsername(), 
+                            user.getBlockedUntil(),
+                            user.getBlockedUntil().isAfter(now));
+                    }
+                })
                 .filter(user -> user.getBlockedUntil() != null && user.getBlockedUntil().isAfter(now))
                 .map(this::mapToResponseDto)
                 .doOnComplete(() -> log.info("Consulta de usuarios bloqueados completada"));
@@ -305,7 +340,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public Mono<Void> updateLastLogin(UUID id) {
-        return userRepository.updateLastLogin(id, LocalDateTime.now())
+        return userRepository.updateLastLogin(id, DateTimeUtil.nowInPeru())
                 .then();
     }
 

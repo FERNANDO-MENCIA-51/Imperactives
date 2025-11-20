@@ -6,6 +6,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import edu.pe.vallegrande.AuthenticationService.repository.UserRepository;
+import edu.pe.vallegrande.AuthenticationService.util.DateTimeUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -27,15 +28,15 @@ public class UserReactivationScheduler {
     public void reactivateSuspendedUsers() {
         log.info("Iniciando proceso de reactivación automática de usuarios suspendidos");
         
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = DateTimeUtil.nowInPeru();
         
         userRepository.findAll()
             .filter(user -> "SUSPENDED".equals(user.getStatus()))
             .filter(user -> user.getSuspensionEnd() != null)
-            .filter(user -> user.getSuspensionEnd().isBefore(now))
+            .filter(user -> DateTimeUtil.isPast(user.getSuspensionEnd()))
             .flatMap(user -> {
                 log.info("Reactivando usuario suspendido: {} (suspendido hasta: {})", 
-                    user.getUsername(), user.getSuspensionEnd());
+                    user.getUsername(), DateTimeUtil.formatForDisplay(user.getSuspensionEnd()));
                 
                 user.setStatus("ACTIVE");
                 user.setSuspensionReason(null);
@@ -59,28 +60,40 @@ public class UserReactivationScheduler {
      */
     @Scheduled(cron = "0 */15 * * * *")
     public void unblockUsers() {
-        log.info("Iniciando proceso de desbloqueo automático de usuarios");
+        log.info("🔄 Iniciando proceso de desbloqueo automático de usuarios");
         
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = DateTimeUtil.nowInPeru();
+        log.info("⏰ Hora actual (Perú): {}", DateTimeUtil.formatForDisplay(now));
         
         userRepository.findAll()
             .filter(user -> user.getBlockedUntil() != null)
-            .filter(user -> user.getBlockedUntil().isBefore(now))
+            .doOnNext(user -> log.debug("Verificando usuario: {}, blockedUntil: {}, isPast: {}", 
+                user.getUsername(), 
+                DateTimeUtil.formatForDisplay(user.getBlockedUntil()),
+                DateTimeUtil.isPast(user.getBlockedUntil())))
+            .filter(user -> DateTimeUtil.isPast(user.getBlockedUntil()))
             .flatMap(user -> {
-                log.info("Desbloqueando usuario: {} (bloqueado hasta: {})", 
-                    user.getUsername(), user.getBlockedUntil());
+                log.info("🔓 Desbloqueando usuario: {} (bloqueado hasta: {}), areaId: {}, positionId: {}", 
+                    user.getUsername(), 
+                    DateTimeUtil.formatForDisplay(user.getBlockedUntil()),
+                    user.getAreaId(),
+                    user.getPositionId());
                 
+                // IMPORTANTE: Solo modificar campos relacionados con el bloqueo
+                // NO tocar: areaId, positionId, directManagerId, username, personId, etc.
                 user.setBlockedUntil(null);
                 user.setBlockReason(null);
                 user.setBlockStart(null);
+                user.setLoginAttempts(0);
                 user.setUpdatedAt(now);
                 
-                return userRepository.save(user);
+                // Guardar el usuario completo (preserva todos los demás campos)
+                return userRepository.save(user)
+                    .doOnSuccess(savedUser -> log.info("✅ Usuario {} desbloqueado. Área preservada: {}, Cargo preservado: {}", 
+                        savedUser.getUsername(), savedUser.getAreaId(), savedUser.getPositionId()));
             })
-            .doOnNext(user -> log.info("Usuario desbloqueado: {}", user.getUsername()))
-            .doOnError(error -> log.error("Error al desbloquear usuario: {}", error.getMessage()))
+            .doOnError(error -> log.error("❌ Error al desbloquear usuario: {}", error.getMessage(), error))
+            .doOnComplete(() -> log.info("✅ Proceso de desbloqueo completado"))
             .subscribe();
-        
-        log.info("Proceso de desbloqueo completado");
     }
 }
