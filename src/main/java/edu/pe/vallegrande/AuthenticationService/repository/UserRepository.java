@@ -1,14 +1,15 @@
 package edu.pe.vallegrande.AuthenticationService.repository;
 
-import edu.pe.vallegrande.AuthenticationService.model.User;
+import java.time.LocalDateTime;
+import java.util.UUID;
+
 import org.springframework.data.r2dbc.repository.Query;
 import org.springframework.data.r2dbc.repository.R2dbcRepository;
 import org.springframework.stereotype.Repository;
+
+import edu.pe.vallegrande.AuthenticationService.model.User;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
-
-import java.time.LocalDateTime;
-import java.util.UUID;
 
 /**
  * Repositorio reactivo para la gestión de usuarios
@@ -99,4 +100,10 @@ public interface UserRepository extends R2dbcRepository<User, UUID> {
      */
     @Query("UPDATE users SET blocked_until = NULL, block_reason = NULL, block_start = NULL, login_attempts = 0, updated_at = NOW() WHERE id = :id")
     Mono<Integer> unblockUser(UUID id);
+
+    /**
+     * Buscar usuarios cuyo bloqueo ha expirado
+     */
+    @Query("SELECT * FROM users WHERE blocked_until IS NOT NULL AND blocked_until < :now")
+    Flux<User> findByBlockedUntilBefore(LocalDateTime now);
 }

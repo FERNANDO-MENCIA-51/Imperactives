@@ -75,6 +75,7 @@ public class PermissionController {
                                                                 .module(permissionRequestDto.getModule())
                                                                 .action(permissionRequestDto.getAction())
                                                                 .resource(permissionRequestDto.getResource())
+                                                                .displayName(permissionRequestDto.getDisplayName())
                                                                 .description(permissionRequestDto.getDescription())
                                                                 .createdBy(currentUserId) // ✅ Automático
                                                                 .municipalCode(municipalCode) // ✅ Automático
@@ -162,6 +163,7 @@ public class PermissionController {
                                 .module(permissionRequestDto.getModule())
                                 .action(permissionRequestDto.getAction())
                                 .resource(permissionRequestDto.getResource())
+                                .displayName(permissionRequestDto.getDisplayName())
                                 .description(permissionRequestDto.getDescription())
                                 .build();
 
@@ -268,6 +270,7 @@ public class PermissionController {
                                 .module(permission.getModule())
                                 .action(permission.getAction())
                                 .resource(permission.getResource())
+                                .displayName(permission.getDisplayName())
                                 .description(permission.getDescription())
                                 .createdAt(permission.getCreatedAt())
                                 .createdBy(permission.getCreatedBy())

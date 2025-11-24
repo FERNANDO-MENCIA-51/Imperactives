@@ -1,6 +1,7 @@
 package edu.pe.vallegrande.AuthenticationService.dto;
 
-import jakarta.validation.constraints.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -25,6 +26,9 @@ public class PermissionRequestDto {
 
     @Size(max = 100, message = "El recurso no puede exceder 100 caracteres")
     private String resource;
+
+    @Size(max = 100, message = "El nombre amigable no puede exceder 100 caracteres")
+    private String displayName;
 
     @Size(max = 500, message = "La descripción no puede exceder 500 caracteres")
     private String description;

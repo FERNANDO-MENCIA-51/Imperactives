@@ -92,6 +92,7 @@ CREATE TABLE permissions (
     module          VARCHAR(50) NOT NULL,
     action          VARCHAR(50) NOT NULL,
     resource        VARCHAR(100),
+    display_name    VARCHAR(100),
     description     TEXT,
     created_at      TIMESTAMP DEFAULT NOW(),
     created_by      UUID,

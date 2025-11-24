@@ -1,17 +1,18 @@
 package edu.pe.vallegrande.AuthenticationService.service.impl;
 
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+
 import edu.pe.vallegrande.AuthenticationService.exception.DuplicateResourceException;
 import edu.pe.vallegrande.AuthenticationService.exception.ResourceNotFoundException;
 import edu.pe.vallegrande.AuthenticationService.model.Permission;
 import edu.pe.vallegrande.AuthenticationService.repository.PermissionRepository;
 import edu.pe.vallegrande.AuthenticationService.service.PermissionService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
-
-import java.time.LocalDateTime;
-import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -79,6 +80,7 @@ public class PermissionServiceImpl implements PermissionService {
                     existing.setModule(permission.getModule());
                     existing.setAction(permission.getAction());
                     existing.setResource(permission.getResource());
+                    existing.setDisplayName(permission.getDisplayName());
                     existing.setDescription(permission.getDescription());
                     if (permission.getMunicipalCode() != null) {
                         existing.setMunicipalCode(permission.getMunicipalCode());

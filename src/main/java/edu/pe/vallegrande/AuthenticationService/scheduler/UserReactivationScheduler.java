@@ -55,45 +55,34 @@ public class UserReactivationScheduler {
     }
     
     /**
-     * Se ejecuta cada 15 minutos para desbloquear usuarios
-     * Cron: 0 asterisco-barra15 * * * * = cada 15 minutos
+     * Se ejecuta cada minuto para desbloquear usuarios
+     * Cron: 0 * * * * * = cada minuto
      */
-    @Scheduled(cron = "0 */15 * * * *")
+    @Scheduled(cron = "0 * * * * *")
     public void unblockUsers() {
-        log.info("🔄 Iniciando proceso de desbloqueo automático de usuarios");
+        log.debug("🔄 Iniciando proceso de desbloqueo automático de usuarios");
         
         LocalDateTime now = DateTimeUtil.nowInPeru();
-        log.info("⏰ Hora actual (Perú): {}", DateTimeUtil.formatForDisplay(now));
         
-        userRepository.findAll()
-            .filter(user -> user.getBlockedUntil() != null)
-            .doOnNext(user -> log.debug("Verificando usuario: {}, blockedUntil: {}, isPast: {}", 
-                user.getUsername(), 
-                DateTimeUtil.formatForDisplay(user.getBlockedUntil()),
-                DateTimeUtil.isPast(user.getBlockedUntil())))
-            .filter(user -> DateTimeUtil.isPast(user.getBlockedUntil()))
+        // Usar la consulta optimizada que solo trae usuarios con bloqueo expirado
+        userRepository.findByBlockedUntilBefore(now)
             .flatMap(user -> {
-                log.info("🔓 Desbloqueando usuario: {} (bloqueado hasta: {}), areaId: {}, positionId: {}", 
+                log.info("🔓 Desbloqueando usuario: {} (bloqueado hasta: {})", 
                     user.getUsername(), 
-                    DateTimeUtil.formatForDisplay(user.getBlockedUntil()),
-                    user.getAreaId(),
-                    user.getPositionId());
+                    DateTimeUtil.formatForDisplay(user.getBlockedUntil()));
                 
                 // IMPORTANTE: Solo modificar campos relacionados con el bloqueo
-                // NO tocar: areaId, positionId, directManagerId, username, personId, etc.
                 user.setBlockedUntil(null);
                 user.setBlockReason(null);
                 user.setBlockStart(null);
                 user.setLoginAttempts(0);
                 user.setUpdatedAt(now);
                 
-                // Guardar el usuario completo (preserva todos los demás campos)
+                // Guardar el usuario completo
                 return userRepository.save(user)
-                    .doOnSuccess(savedUser -> log.info("✅ Usuario {} desbloqueado. Área preservada: {}, Cargo preservado: {}", 
-                        savedUser.getUsername(), savedUser.getAreaId(), savedUser.getPositionId()));
+                    .doOnSuccess(savedUser -> log.info("✅ Usuario {} desbloqueado exitosamente", savedUser.getUsername()));
             })
-            .doOnError(error -> log.error("❌ Error al desbloquear usuario: {}", error.getMessage(), error))
-            .doOnComplete(() -> log.info("✅ Proceso de desbloqueo completado"))
+            .doOnError(error -> log.error("❌ Error al desbloquear usuario: {}", error.getMessage()))
             .subscribe();
     }
 }

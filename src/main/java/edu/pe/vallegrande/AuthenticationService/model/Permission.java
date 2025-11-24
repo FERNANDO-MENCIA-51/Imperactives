@@ -1,15 +1,16 @@
 package edu.pe.vallegrande.AuthenticationService.model;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import java.time.LocalDateTime;
+import java.util.UUID;
+
 import org.springframework.data.annotation.Id;
 import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
-import java.time.LocalDateTime;
-import java.util.UUID;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 /**
  * Entidad Permission para los permisos del sistema
@@ -32,6 +33,9 @@ public class Permission {
     
     @Column("resource")
     private String resource;
+
+    @Column("display_name")
+    private String displayName;
     
     @Column("description")
     private String description;
