@@ -57,12 +57,26 @@
 
 ## ✅ Project Purpose
 
-This microservice provides a **complete authentication and authorization system** with:
+This microservice is part of the **Municipal PRS (Social Responsibility Project)** and provides a **complete authentication and authorization system**. It serves as the security backbone for managing user identities, access control, and secure API communications across all municipal services.
 
-- 👤 User management
-- 🎭 Role-based access control (RBAC)
-- 🔒 Permission handling
-- ⚡ Reactive programming with Spring WebFlux
+### 🎯 Key Features
+
+- 👤 **User management** — Registration, profile updates, and account lifecycle control
+- 🎭 **Role-based access control (RBAC)** — Flexible role assignment with hierarchical permissions
+- 🔒 **Permission handling** — Fine-grained access control for protected resources
+- ⚡ **Reactive programming with Spring WebFlux** — Non-blocking, high-performance async operations
+- 🛡️ **JWT Authentication** — Secure, stateless token-based authentication
+
+### 🗃️ Database Tables
+
+| Table | Description |
+|:---:|---|
+| 👤 `persons` | Personal information (documents, contact details, address) |
+| 🔑 `users` | User accounts with credentials, status, and login tracking |
+| 🎭 `roles` | System and custom roles for access control |
+| 🔒 `permissions` | Module-action-resource based permissions |
+| 🔗 `users_roles` | Many-to-many relationship between users and roles |
+| 🔗 `roles_permissions` | Many-to-many relationship between roles and permissions |
 
 ---
 
