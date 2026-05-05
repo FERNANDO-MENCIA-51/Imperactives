@@ -5,7 +5,7 @@ pipeline {
         // Credencial configurada en Jenkins para Slack
         SLACK_CREDENTIAL_ID = 'slack-token'
         // Canal de destino
-        SLACK_CHANNEL = '#jenkins-notifications'
+        SLACK_CHANNEL = '#fernando-jenkins'
         // Definicion de colores
         COLOR_START = '#FFFF00' // Amarillo
         COLOR_SUCCESS = 'good'   // Verde
