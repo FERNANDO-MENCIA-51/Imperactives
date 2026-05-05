@@ -1,15 +1,6 @@
 pipeline {
     agent any
 
-    tools {
-        maven 'Maven'
-        jdk 'JDK 17'
-    }
-
-    environment {
-        SONARQUBE_SCANNER_HOME = tool 'SonarQubeScanner'
-    }
-
     stages {
         stage('Clean') {
             steps {
